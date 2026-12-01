@@ -99,7 +99,7 @@ class Bot(discord.Client):
 
     @tasks.loop(minutes=20)
     async def patch_watch(self):
-        # The website checks for a new game patch every 2 hours; this picks it up and posts it.
+        # The website checks for a new game patch a few times a day; this picks it up and posts it.
         st = state()
         try:
             patches = await asyncio.to_thread(botdata.read_js, "patches.js")
@@ -233,14 +233,14 @@ async def quiz_cmd(inter: discord.Interaction):
     await inter.response.send_message(embed=embed(bot.data.quiz()))
 
 
-@bot.tree.command(name="patch-alerts-here", description="Post here as soon as a new game patch comes out")
+@bot.tree.command(name="patch-alerts-here", description="Post here when a new game patch comes out")
 @app_commands.default_permissions(manage_guild=True)
 async def patch_alerts_here(inter: discord.Interaction):
     s = state()
     if inter.channel_id not in s["patch_channels"]:
         s["patch_channels"].append(inter.channel_id)
         save_state(s)
-    await inter.response.send_message("Done. When Valve releases a new patch, I'll post what changed here (checked every couple of hours).", ephemeral=True)
+    await inter.response.send_message("Done. When Valve releases a new patch, I'll post what changed here (checked a few times a day).", ephemeral=True)
 
 
 @bot.tree.command(name="patch-alerts-stop", description="Stop the new patch posts in this channel")

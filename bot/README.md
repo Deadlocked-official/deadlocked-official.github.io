@@ -15,7 +15,7 @@ Slash commands that answer from the Deadlocked website's data, so the bot update
 | `/quiz` | Today's hero quiz and aim challenge |
 | `/weekly-here` | Post "What changed this week" in this channel every Monday (server managers only) |
 | `/weekly-stop` | Stop the Monday posts in this channel |
-| `/patch-alerts-here` | Post here as soon as a new game patch comes out (server managers only) |
+| `/patch-alerts-here` | Post here when a new game patch comes out (server managers only) |
 | `/patch-alerts-stop` | Stop the patch posts in this channel |
 
 ## Set it up (about 10 minutes)
