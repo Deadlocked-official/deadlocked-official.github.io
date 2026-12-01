@@ -95,9 +95,9 @@ PAGES = {
 </main>"""),
     "match.html": dict(
         title="Deadlocked Match Review: see what went right and wrong", og="Deadlocked Match Review",
-        desc="Paste a Deadlock match ID and compare your souls, damage, deaths and item timings with high-rank players on the same hero.",
-        kicker="Match review", h1="Review a match", lede="Paste a match ID to see how your farm, damage, deaths and item timings compare with Oracle-and-up players on the same hero.",
-        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "common.js", "matchpage.js"],
+        desc="Review any Deadlock match: map replay, soul lead, fights, lane comparison, damage, death map, ability order and item timings.",
+        kicker="Match review", h1="Review a match", lede="Paste a match ID for a map replay, the turning points, and a full breakdown of any player: lane, souls, damage, deaths, fights, abilities and items.",
+        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "common.js", "matchlib.js", "matchpage.js"],
         body="""<main class="wrap block">
   <form class="controls" id="m-form" autocomplete="off">
     <label class="grow">Match ID
@@ -106,7 +106,9 @@ PAGES = {
     <button class="btn" type="submit">Review</button>
   </form>
   <p class="note" id="m-status">The match ID is in the game under Match history, or open <a href="player.html">your player page</a> and press Review on any recent match.</p>
+  <section id="m-recent"></section>
   <section id="m-board"></section>
+  <section id="m-over"></section>
   <section id="m-review" class="m-review"></section>
 </main>"""),
     "tools.html": dict(

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Deadlocked Match Review: see what went right and wrong</title>
-<meta name="description" content="Paste a Deadlock match ID and compare your souls, damage, deaths and item timings with high-rank players on the same hero.">
+<meta name="description" content="Review any Deadlock match: map replay, soul lead, fights, lane comparison, damage, death map, ability order and item timings.">
 <meta property="og:title" content="Deadlocked Match Review">
-<meta property="og:description" content="Paste a Deadlock match ID and compare your souls, damage, deaths and item timings with high-rank players on the same hero.">
+<meta property="og:description" content="Review any Deadlock match: map replay, soul lead, fights, lane comparison, damage, death map, ability order and item timings.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://deadlocked-official.github.io/match.html">
 <meta property="og:image" content="https://deadlocked-official.github.io/og.png">
@@ -29,7 +29,7 @@
   <div class="wrap">
     <p class="kicker">Match review</p>
     <h1>Review a match</h1>
-    <p class="lede">Paste a match ID to see how your farm, damage, deaths and item timings compare with Oracle-and-up players on the same hero.</p>
+    <p class="lede">Paste a match ID for a map replay, the turning points, and a full breakdown of any player: lane, souls, damage, deaths, fights, abilities and items.</p>
   </div>
 </header>
 
@@ -41,7 +41,9 @@
     <button class="btn" type="submit">Review</button>
   </form>
   <p class="note" id="m-status">The match ID is in the game under Match history, or open <a href="player.html">your player page</a> and press Review on any recent match.</p>
+  <section id="m-recent"></section>
   <section id="m-board"></section>
+  <section id="m-over"></section>
   <section id="m-review" class="m-review"></section>
 </main>
 
@@ -53,6 +55,7 @@
 <script src="itemdb.js"></script>
 <script src="builds.js"></script>
 <script src="common.js"></script>
+<script src="matchlib.js"></script>
 <script src="matchpage.js"></script>
 <script src="nav.js"></script>
 </body>
