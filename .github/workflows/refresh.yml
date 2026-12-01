@@ -81,7 +81,7 @@ jobs:
             exit 0
           fi
           git commit -m "Daily refresh: builds and skill tiers ($(date -u +%F))"
-          git pull --rebase
+          git pull --rebase --autostash
           git push
           # Pushes made with the workflow token don't always start a Pages build, so ask for one.
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will publish it."

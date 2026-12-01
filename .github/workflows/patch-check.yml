@@ -48,6 +48,6 @@ jobs:
             exit 0
           fi
           git commit -m "Game version check ($(date -u +%F))"
-          git pull --rebase
+          git pull --rebase --autostash
           git push
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will publish it."
