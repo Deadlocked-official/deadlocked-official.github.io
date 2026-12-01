@@ -3,6 +3,7 @@
 Commands: /build /counter /guide /tier /item /meta /patch /player /quiz
           /weekly-here (post "What changed" in this channel every Monday) and /weekly-stop
           /patch-alerts-here (post as soon as a new game patch is found) and /patch-alerts-stop
+          /compare /trends /match, and /quiz-here (post the daily quiz in this channel) and /quiz-stop
 
 Setup: see README.md. The bot token goes in a file called .env next to this file:  DISCORD_TOKEN=...
 """
@@ -39,6 +40,7 @@ def state():
     s = load_state()
     s.setdefault("channels", [])
     s.setdefault("patch_channels", [])
+    s.setdefault("quiz_channels", [])
     return s
 
 
@@ -68,6 +70,7 @@ class Bot(discord.Client):
         self.refresh.start()
         self.weekly.start()
         self.patch_watch.start()
+        self.daily_quiz.start()
 
     @tasks.loop(hours=6)
     async def refresh(self):
@@ -130,6 +133,23 @@ class Bot(discord.Client):
         st["last_patch_change"] = latest
         save_state(st)
 
+    @tasks.loop(minutes=10)
+    async def daily_quiz(self):
+        now, st = datetime.datetime.now(datetime.timezone.utc), state()
+        today = now.strftime("%Y-%m-%d")
+        if now.hour < 9 or st.get("last_quiz") == today or not st["quiz_channels"]:
+            return
+        st["last_quiz"] = today  # saved first, so a crash can't post twice
+        save_state(st)
+        for cid in st["quiz_channels"]:
+            ch = self.get_channel(cid)
+            if ch:
+                try:
+                    await ch.send(embed=embed(self.data.quiz()))
+                except discord.HTTPException as e:
+                    print("couldn't post to", cid, e)
+
+    @daily_quiz.before_loop
     @patch_watch.before_loop
     @weekly.before_loop
     @refresh.before_loop
@@ -231,6 +251,54 @@ async def player_cmd(inter: discord.Interaction, steam_name: str):
 @bot.tree.command(name="quiz", description="Today's hero quiz and aim challenge")
 async def quiz_cmd(inter: discord.Interaction):
     await inter.response.send_message(embed=embed(bot.data.quiz()))
+
+
+@bot.tree.command(name="compare", description="Two heroes side by side, with their head-to-head")
+@app_commands.autocomplete(hero=hero_names, against=hero_names)
+async def compare_cmd(inter: discord.Interaction, hero: str, against: str):
+    a, b = bot.data.find_hero(hero), bot.data.find_hero(against)
+    if not a or not b or a["id"] == b["id"]:
+        await inter.response.send_message("Pick two different heroes from the list.", ephemeral=True)
+        return
+    await inter.response.send_message(embed=embed(bot.data.compare(a, b)))
+
+
+@bot.tree.command(name="trends", description="A hero's win rate and pick rate over the last 8 weeks")
+@app_commands.autocomplete(hero=hero_names)
+async def trends_cmd(inter: discord.Interaction, hero: str):
+    await hero_answer(inter, hero, bot.data.trends)
+
+
+@bot.tree.command(name="match", description="Scoreboard for a match ID, with a link to review it")
+async def match_cmd(inter: discord.Interaction, match_id: str):
+    mid = match_id.strip()
+    if not (mid.isascii() and mid.isdigit() and 6 <= len(mid) <= 12):
+        await inter.response.send_message("That isn't a match ID. It's the number in the game's match history.", ephemeral=True)
+        return
+    await inter.response.defer()
+    try:
+        await inter.followup.send(embed=embed(await asyncio.to_thread(bot.data.match, mid)))
+    except Exception:
+        await inter.followup.send("That match couldn't be loaded. It may be too new or too old to have data.")
+
+
+@bot.tree.command(name="quiz-here", description="Post the daily hero quiz in this channel")
+@app_commands.default_permissions(manage_guild=True)
+async def quiz_here(inter: discord.Interaction):
+    s = state()
+    if inter.channel_id not in s["quiz_channels"]:
+        s["quiz_channels"].append(inter.channel_id)
+        save_state(s)
+    await inter.response.send_message("Done. I'll post the hero quiz here every day after 09:00 UTC, when I'm online.", ephemeral=True)
+
+
+@bot.tree.command(name="quiz-stop", description="Stop the daily quiz posts in this channel")
+@app_commands.default_permissions(manage_guild=True)
+async def quiz_stop(inter: discord.Interaction):
+    s = state()
+    s["quiz_channels"] = [c for c in s["quiz_channels"] if c != inter.channel_id]
+    save_state(s)
+    await inter.response.send_message("Stopped the daily quiz here.", ephemeral=True)
 
 
 @bot.tree.command(name="patch-alerts-here", description="Post here when a new game patch comes out")

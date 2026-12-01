@@ -23,7 +23,7 @@
     });
     return any || out.title ? out : null;
   }
-  function chip(id) { return '<button type="button" class="tm-hero' + (picked === id ? " on" : "") + '" draggable="true" data-id="' + id + '" title="' + esc(D.byId[id].name) + '">' + D.heroImg(id) + "</button>"; }
+  function chip(id) { return '<button type="button" class="tm-hero' + (picked === id ? " on" : "") + '" data-id="' + id + '" title="' + esc(D.byId[id].name) + '">' + D.heroImg(id) + "<span>" + esc(D.byId[id].name) + "</span></button>"; }
 
   function draw() {
     var p = placed();
@@ -42,17 +42,44 @@
     picked = null; save(); draw();
   }
 
-  // Drag and drop on desktop; tap a hero, then tap a row, on phones.
-  document.addEventListener("dragstart", function (e) { var c = e.target.closest(".tm-hero"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.id); e.dataTransfer.effectAllowed = "move"; } });
+  // Mouse drag with pointer events (Firefox can't drag buttons natively); tap a hero, then a row, on phones.
+  var drag = null, justDragged = false;
+  document.addEventListener("pointerdown", function (e) {
+    var c = e.target.closest && e.target.closest(".tm-hero");
+    justDragged = false;
+    if (c && e.button === 0 && e.pointerType !== "touch") drag = { id: +c.dataset.id, x: e.clientX, y: e.clientY, el: c, ghost: null };
+  });
+  function zoneAt(x, y) { var t = document.elementFromPoint(x, y); return { zone: t && t.closest(".tm-drop, #tm-pool"), hero: t && t.closest(".tm-hero") }; }
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add("tm-ghost"); document.body.appendChild(drag.ghost);
+      drag.el.classList.add("tm-from");
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = "translate(" + (e.clientX - 33) + "px," + (e.clientY - 40) + "px)";
+    var z = zoneAt(e.clientX, e.clientY).zone;
+    [].forEach.call(document.querySelectorAll(".tm-over"), function (o) { if (o !== z) o.classList.remove("tm-over"); });
+    if (z) z.classList.add("tm-over");
+    if (e.clientY < 90) window.scrollBy(0, -14); else if (e.clientY > window.innerHeight - 50) window.scrollBy(0, 14);
+  });
+  function endDrag(e, drop) {
+    if (!drag) return;
+    var d = drag; drag = null;
+    if (!d.ghost) return;
+    d.ghost.remove(); d.el.classList.remove("tm-from"); justDragged = true;
+    [].forEach.call(document.querySelectorAll(".tm-over"), function (o) { o.classList.remove("tm-over"); });
+    if (!drop) return;
+    var at = zoneAt(e.clientX, e.clientY);
+    if (at.zone) { msg.textContent = ""; move(d.id, at.zone.dataset.row || null, at.hero && +at.hero.dataset.id !== d.id ? +at.hero.dataset.id : null); }
+  }
+  document.addEventListener("pointerup", function (e) { endDrag(e, true); });
+  document.addEventListener("pointercancel", function (e) { endDrag(e, false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") endDrag(e, false); });
   [board, pool].forEach(function (el) {
-    el.addEventListener("dragover", function (e) { if (e.target.closest(".tm-drop, #tm-pool")) { e.preventDefault(); } });
-    el.addEventListener("drop", function (e) {
-      var zone = e.target.closest(".tm-drop, #tm-pool"); if (!zone) return;
-      e.preventDefault();
-      var id = +e.dataTransfer.getData("text/plain"), before = e.target.closest(".tm-hero");
-      if (id) move(id, zone.dataset.row || null, before && +before.dataset.id !== id ? +before.dataset.id : null);
-    });
     el.addEventListener("click", function (e) {
+      if (justDragged) { justDragged = false; return; }
       var c = e.target.closest(".tm-hero"), zone = e.target.closest(".tm-drop, #tm-pool");
       if (c && picked === +c.dataset.id) { picked = null; msg.textContent = ""; draw(); return; }
       if (c && picked !== +c.dataset.id && !(picked && zone && zone.dataset.row)) { picked = +c.dataset.id; msg.textContent = D.byId[picked].name + " picked. Now tap a row (or the hero pool) to put it there."; draw(); return; }
@@ -77,7 +104,7 @@
   document.getElementById("tm-png").addEventListener("click", function () {
     msg.textContent = "Making the picture…";
     var size = 72, gap = 4, label = 90, perRow = 12, W = label + perRow * (size + gap) + gap, head = 70;
-    var heights = ROWS.map(function (x) { return Math.max(1, Math.ceil(state.rows[x[0]].length / perRow)) * (size + gap) + gap; });
+    var heights = ROWS.map(function (x) { return Math.max(1, Math.ceil(state.rows[x[0]].length / perRow)) * (size + gap + 14) + gap; });
     var H = head + heights.reduce(function (a, b) { return a + b + 2; }, 0) + 34;
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var ctx = cv.getContext("2d");
@@ -98,9 +125,11 @@
         ctx.fillText(x[0], label / 2, y + heights[i] / 2); ctx.textAlign = "left";
         ctx.fillStyle = "#151e1b"; ctx.fillRect(label, y, W - label, heights[i]);
         state.rows[x[0]].forEach(function (id, n) {
-          var cx = label + gap + (n % perRow) * (size + gap), cy = y + gap + Math.floor(n / perRow) * (size + gap), im = imgs[id];
+          var cx = label + gap + (n % perRow) * (size + gap), cy = y + gap + Math.floor(n / perRow) * (size + gap + 14), im = imgs[id];
           if (im) { var s = Math.min(im.width, im.height * 0.78); ctx.drawImage(im, (im.width - s) / 2, 0, s, s, cx, cy, size, size); }
-          else { ctx.fillStyle = "#2b3934"; ctx.fillRect(cx, cy, size, size); ctx.fillStyle = "#e8e3d3"; ctx.font = "500 11px sans-serif"; ctx.fillText(D.byId[id].name.slice(0, 10), cx + 4, cy + size / 2); }
+          else { ctx.fillStyle = "#2b3934"; ctx.fillRect(cx, cy, size, size); }
+          ctx.fillStyle = "#e8e3d3"; ctx.font = "500 11px 'IBM Plex Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(D.byId[id].name, cx + size / 2, cy + size + 8, size + gap - 2); ctx.textAlign = "left";
         });
         y += heights[i] + 2;
       });

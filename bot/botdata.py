@@ -65,6 +65,7 @@ class Data:
         self.itemdb = {int(k): v for k, v in read_js("itemdb.js").get("ITEMDB", {}).get("items", {}).items()}
         self.changes = read_js("changes.js").get("CHANGES", {"first": True})
         self.patches = read_js("patches.js").get("PATCHES", {"patches": []})
+        self.history = read_js("history.js").get("HISTORY", {}).get("weeks", [])
         self.tier_of = {h[0]: (t[0], t[1], h[1]) for t in self.tiers["tiers"] for h in t[2]}
         self.loaded = time.time()
 
@@ -220,6 +221,43 @@ class Data:
         top = "\n".join(f"**{self.heroes[h['hero_id']]['name']}**: {h['matches_played']} games, {100 * h['wins'] / h['matches_played']:.0f}% win" for h in hs[:5])
         return {"title": p["personaname"], "url": SITE + "player.html#" + str(pid), "thumb": p.get("avatarfull"),
                 "description": f"**{rname}** · {games:,} games · {100 * wins / games if games else 0:.1f}% win", "fields": [("Most played", top or "No public games")]}
+
+    def compare(self, a, b):
+        def wr(h):
+            return f"{100 * h['wins'] / h['matches']:.1f}%" if h.get("matches") else "–"
+        ga, gb, rows = self.guides.get(a["id"], {}), self.guides.get(b["id"], {}), []
+        rows.append(("Win rate (14 days)", wr(a), wr(b)))
+        rows.append(("Skill tier", *(self.tier_of.get(h["name"], ("–",))[0] for h in (a, b))))
+        for label, part, key in (("Health", "stats", "health"), ("Move speed", "stats", "speed"), ("Gun DPS", "weapon", "dps"), ("Magazine", "weapon", "clip"), ("Reload (s)", "weapon", "reload")):
+            rows.append((label, (ga.get(part) or {}).get(key, "–"), (gb.get(part) or {}).get(key, "–")))
+        d = {"title": f"{a['name']} vs {b['name']}", "url": f"{SITE}compare.html#{slug(a['name'])}-vs-{slug(b['name'])}", "thumb": a.get("img"),
+             "fields": [(n, f"{a['name']}: **{x}** · {b['name']}: **{y}**") for n, x, y in rows]}
+        m = next((c for c in self.counters if c[0] == a["id"] and c[1] == b["id"]), None)
+        if m and m[3]:
+            d["description"] = f"On opposite teams, {a['name']} wins **{100 * m[2] / m[3]:.1f}%** of {m[3]:,} games."
+        return d
+
+    def trends(self, hero):
+        k, rows = str(hero["id"]), []
+        for w in self.history[-8:]:
+            r, hi = w["all"].get(k), w["high"].get(k)
+            if r:
+                rows.append(f"`{w['date']}`  **{r[0]:.1f}%** win · {r[1]:.1f}% picked" + (f" · Oracle+ {hi[0]:.1f}%" if hi else ""))
+        if not rows:
+            return None
+        return {"title": f"{hero['name']} by week", "url": SITE + "trends.html#" + slug(hero["name"]), "thumb": hero.get("img"),
+                "description": "\n".join(rows), "footer": "Weeks start on the Monday shown. All ranks unless marked."}
+
+    def match(self, mid):
+        m = get_json(f"{API}/v1/matches/{mid}/metadata")
+        m = m.get("match_info") or m
+        mins, fields = m["duration_s"] / 60, []
+        for t, name in ((0, "Hidden King"), (1, "Archmother")):
+            ps = sorted((p for p in m["players"] if p["team"] == t), key=lambda p: -p["net_worth"])
+            fields.append((name + (" (won)" if m["winning_team"] == t else ""), "\n".join(
+                f"**{self.heroes.get(p['hero_id'], {}).get('name', 'Hero')}** {p['kills']}/{p['deaths']}/{p['assists']} · {p['net_worth']:,} souls ({p['net_worth'] / mins:.0f}/min)" for p in ps)))
+        return {"title": f"Match {mid}", "url": f"{SITE}match.html#{mid}", "fields": fields,
+                "description": f"{m['duration_s'] // 60}:{m['duration_s'] % 60:02d} long. Open the link and press Review on a player for tips."}
 
     def weekly(self):
         c = self.changes

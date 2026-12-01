@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deadlock Counter Items: what to buy against any team</title>
+<meta name="description" content="Pick your Deadlock hero and up to six enemies to see which items win more than usual against them, from real matches.">
+<meta property="og:title" content="Deadlock Counter Items">
+<meta property="og:description" content="Pick your Deadlock hero and up to six enemies to see which items win more than usual against them, from real matches.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://deadlocked-official.github.io/counter.html">
+<meta property="og:image" content="https://deadlocked-official.github.io/og.png">
+<link rel="canonical" href="https://deadlocked-official.github.io/counter.html">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0e1513">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="sitebar"><div class="wrap">
+  <a class="brand" href="./">Deadlocked</a>
+  <nav aria-label="Site"><button type="button" class="nav-search" aria-label="Search">Search</button><button type="button" class="nav-toggle" aria-expanded="false">Menu</button><div class="nav-items"><details class="nav-g"><summary>Heroes</summary><div><a href="guide.html">Hero guides</a><a href="builds.html">Builds</a><a href="stats.html">Stats and roles</a><a href="compare.html">Hero compare</a><a href="draft.html">Draft helper</a></div></details><details class="nav-g"><summary>Meta</summary><div><a href="trends.html">Trends</a><a href="changes.html">What changed</a><a href="patches.html">Patches</a><a href="tiermaker.html">Tier list maker</a></div></details><details class="nav-g cur"><summary>Items</summary><div><a href="items.html">Item tier list</a><a href="counter.html" aria-current="page">Counter items</a><a href="buildmaker.html">Build maker</a><a href="calc.html">Damage calculator</a></div></details><details class="nav-g"><summary>Players</summary><div><a href="player.html">Player lookup</a><a href="progress.html">My progress</a><a href="match.html">Match review</a></div></details><details class="nav-g"><summary>Practice</summary><div><a href="learn.html">Beginner guide</a><a href="./#drills">Aim drills</a><a href="quiz.html">Daily hero quiz</a></div></details><a href="discord.html" class="nav-discord">Discord bot</a></div></nav>
+</div></div>
+<header class="masthead compact">
+  <div class="wrap">
+    <p class="kicker">Items</p>
+    <h1>Counter items</h1>
+    <p class="lede">Pick your hero and the enemy team. See which items do better than usual against them, and which do worse.</p>
+  </div>
+</header>
+
+<main class="wrap block">
+  <div class="controls">
+    <label>Your hero <select id="k-hero"></select></label>
+    <button type="button" class="btn ghost" id="k-clear">Clear enemies</button>
+  </div>
+  <p class="note" id="k-team" aria-live="polite"></p>
+  <div id="k-out"></div>
+  <h3 class="sub-h">Enemies</h3>
+  <div class="picker" id="k-picker"></div>
+</main>
+
+<footer class="wrap foot">
+  <p>Unofficial fan site. Not made by or affiliated with Valve. Deadlock and all hero and item art are © Valve Corporation. Data from <a href="https://deadlock-api.com">deadlock-api.com</a>.</p>
+</footer>
+<script src="snapshot.js"></script>
+<script src="items.js"></script>
+<script src="itemdb.js"></script>
+<script src="builds.js"></script>
+<script src="common.js"></script>
+<script src="counterpage.js"></script>
+<script src="nav.js"></script>
+</body>
+</html>

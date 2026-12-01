@@ -109,12 +109,33 @@ def main():
                 f = p.get("scale_function") if isinstance(p, dict) else None
                 if pn not in NOT_DAMAGE and isinstance(f, dict) and f.get("specific_stat_scale_type") == "ETechPower" and (f.get("stat_scale") or 0) > 0:
                     spirit = True
+            dmg = []
+            for pn, p in props.items():
+                if not isinstance(p, dict) or p.get("css_class") != "tech_damage" or not p.get("label") or "Percent" in pn:
+                    continue
+                f = p.get("scale_function") or {}
+                base, scale = num(p.get("value")) or 0, (f.get("stat_scale") or 0) if f.get("class_name") == "scale_function_tech_damage" else 0
+                ups = []
+                for t, up in enumerate(a.get("upgrades") or []):
+                    for u in up.get("property_upgrades") or []:
+                        if u.get("name") != pn:
+                            continue
+                        v = num(u.get("bonus")) or 0
+                        kind = u.get("upgrade_type")
+                        if kind == "EAddToScale":
+                            ups.append([t + 1, 0, v])
+                        elif not kind or kind == "EAddToBase":
+                            ups.append([t + 1, v, 0])
+                        else:  # multiplies the damage in a way the data doesn't spell out; the calculator marks it
+                            ups.append([t + 1, 0, 0, 1])
+                if base or scale or ups:
+                    dmg.append([clean(p["label"]), base, round(scale, 4), ups])
             cd = props.get("AbilityCooldown", {}).get("value") if isinstance(props.get("AbilityCooldown"), dict) else None
             kit.append({
                 "id": a["id"], "name": a["name"], "img": a.get("image_webp") or a.get("image"),
                 "ult": n == 3, "quip": clean(desc.get("quip")), "desc": clean(desc.get("desc")),
                 "up": [upgrade_text(a, t) for t in range(3)],
-                "cd": num(cd), "spirit": spirit,
+                "cd": num(cd), "spirit": spirit, "dmg": dmg,
             })
         role, playstyle, official = clean(d.get("role")), clean(d.get("playstyle")), True
         if not role:
@@ -131,7 +152,7 @@ def main():
             "stats": {"health": stat(ss, "max_health"), "regen": stat(ss, "base_health_regen"), "speed": stat(ss, "max_move_speed"),
                       "sprint": stat(ss, "sprint_speed"), "stamina": stat(ss, "stamina"),
                       "light_melee": stat(ss, "light_melee_damage"), "heavy_melee": stat(ss, "heavy_melee_damage"),
-                      "hp_lvl": num(lvl.get("MODIFIER_VALUE_BASE_HEALTH_FROM_LEVEL")) or 0, "boons": boons},
+                      "hp_lvl": num(lvl.get("MODIFIER_VALUE_BASE_HEALTH_FROM_LEVEL")) or 0, "sp_lvl": num(lvl.get("MODIFIER_VALUE_TECH_POWER")) or 0, "boons": boons},
             "weapon": weapon, "kit": kit,
         }
     open(os.path.join(site, "guides.js"), "w", encoding="utf-8").write(

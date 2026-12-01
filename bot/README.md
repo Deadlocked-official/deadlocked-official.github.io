@@ -13,6 +13,10 @@ Slash commands that answer from the Deadlocked website's data, so the bot update
 | `/patch` | What changed in the latest game patch |
 | `/player steam_name` | Rank and most-played heroes |
 | `/quiz` | Today's hero quiz and aim challenge |
+| `/compare hero against` | Two heroes side by side |
+| `/trends hero` | Win and pick rate over 8 weeks |
+| `/match match_id` | Scoreboard, with a link to review it |
+| `/quiz-here`, `/quiz-stop` | Post the daily quiz in this channel (server managers only) |
 | `/weekly-here` | Post "What changed this week" in this channel every Monday (server managers only) |
 | `/weekly-stop` | Stop the Monday posts in this channel |
 | `/patch-alerts-here` | Post here when a new game patch comes out (server managers only) |

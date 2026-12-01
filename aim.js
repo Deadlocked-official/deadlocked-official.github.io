@@ -84,7 +84,7 @@
     var t = { x: rand(margin(), W - margin()), y: rand(marginY(), H - marginY()), born: now, vx: 0, vy: 0, next: 0, dash: 0 };
     if (mode === "reflex") { t.x = rand(W * 0.3, W * 0.7); t.y = rand(H * 0.3, H * 0.7); }
     if (mode === "peek") {
-      var left = Math.random() < 0.5;
+      var left = rng() < 0.5;
       t.x = left ? rand(margin(), Math.max(margin() + 1, W * 0.14)) : rand(Math.min(W - margin() - 1, W * 0.86), W - margin());
       t.y = rand(H * 0.25, H * 0.75);
     }
@@ -108,6 +108,7 @@
     return t;
   }
   function steer(t, now) {
+    if (spawnRng && rng !== spawnRng) { var prev = rng; rng = spawnRng; try { return steer(t, now); } finally { rng = prev; } }
     if (mode === "close") {
       var s = rand(250, 480), a = rand(0, Math.PI * 2);
       t.vx = Math.cos(a) * s; t.vy = Math.sin(a) * s * 0.6;
@@ -116,10 +117,10 @@
     }
     var fast = mode === "track";
     var sp = fast ? rand(140, 360) : rand(50, 140);
-    t.vx = (Math.random() < 0.5 ? -1 : 1) * sp;
+    t.vx = (rng() < 0.5 ? -1 : 1) * sp;
     t.vy = fast ? rand(-90, 90) : 0;
     t.next = now + rand(fast ? 300 : 500, fast ? 1100 : 1400);
-    t.dash = fast && Math.random() < 0.25 ? now + 160 : 0;
+    t.dash = fast && rng() < 0.25 ? now + 160 : 0;
   }
   function spawnWave(now) {
     targets = [];

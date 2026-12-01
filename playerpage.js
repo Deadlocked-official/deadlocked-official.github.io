@@ -107,7 +107,7 @@
       '<div class="build-head p-head">' + (steam.avatarfull ? '<img class="build-pic" src="' + esc(steam.avatarfull) + '" alt="" referrerpolicy="no-referrer">' : "") +
       '<div><h2>' + esc(steam.personaname || "Player " + id) + '</h2><p class="tags">' +
       (badge ? '<span class="p-rank"><img src="' + API + id + '/rank/image?format=webp" alt="" referrerpolicy="no-referrer">' + rankName(badge) + '</span>' : '<span>Unranked</span>') +
-      '<span>' + tot.m.toLocaleString("en-US") + ' games</span><span>' + (tot.m ? (100 * tot.w / tot.m).toFixed(1) : "0") + '% win</span><span>' + ((tot.k + tot.a) / Math.max(1, tot.d)).toFixed(2) + ' KDA</span>' +
+      '<a href="progress.html#' + id + '">Progress charts</a><span>' + tot.m.toLocaleString("en-US") + ' games</span><span>' + (tot.m ? (100 * tot.w / tot.m).toFixed(1) : "0") + '% win</span><span>' + ((tot.k + tot.a) / Math.max(1, tot.d)).toFixed(2) + ' KDA</span>' +
       (steam.profileurl ? '<a href="' + esc(steam.profileurl) + '">Steam profile</a>' : "") + '</p></div></div>' +
       (insights.length ? '<h3 class="sub-h">What stands out</h3><ol class="g-tips">' + insights.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ol>' : "") +
       '<h3 class="sub-h">Heroes</h3><div class="table-scroll"><table class="ledger"><thead><tr><th>Hero</th><th class="num">Games</th><th class="num">Win</th><th class="num">vs average</th><th class="num">KDA</th><th class="num">Last played</th></tr></thead><tbody>' +
@@ -125,7 +125,11 @@
   }
 
   form.addEventListener("submit", function (e) { e.preventDefault(); var t = q.value.trim(); if (t) search(t); });
-  function fromHash() { var id = location.hash.slice(1); if (/^\d+$/.test(id)) load(id); }
+  function fromHash() {
+    var id = location.hash.slice(1);
+    if (/^\d+$/.test(id)) load(id);
+    else if (id.indexOf("find=") === 0) { try { q.value = decodeURIComponent(id.slice(5)); } catch (e) { return; } search(q.value); }
+  }
   window.addEventListener("hashchange", fromHash);
   fromHash();
 })();

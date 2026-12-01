@@ -5,20 +5,25 @@ Usage: python tools/make_pages.py <site_dir>
 import os, re, sys
 
 SITE = "https://deadlocked-official.github.io/"
-NAV = [("./", "Home"), ("guide.html", "Guides"), ("builds.html", "Builds"), ("stats.html", "Stats"), ("trends.html", "Trends"),
-       ("items.html", "Items"), ("patches.html", "Patches"), ("player.html", "Players"), ("match.html", "Match"),
-       ("tools.html", "Tools"), ("quiz.html", "Quiz"), ("./#drills", "Drills")]
-TOOLS = {"tools.html", "draft.html", "buildmaker.html", "calc.html", "compare.html", "tiermaker.html"}
+NAV = [
+    ("Heroes", [("guide.html", "Hero guides"), ("builds.html", "Builds"), ("stats.html", "Stats and roles"), ("compare.html", "Hero compare"), ("draft.html", "Draft helper")]),
+    ("Meta", [("trends.html", "Trends"), ("changes.html", "What changed"), ("patches.html", "Patches"), ("tiermaker.html", "Tier list maker")]),
+    ("Items", [("items.html", "Item tier list"), ("counter.html", "Counter items"), ("buildmaker.html", "Build maker"), ("calc.html", "Damage calculator")]),
+    ("Players", [("player.html", "Player lookup"), ("progress.html", "My progress"), ("match.html", "Match review")]),
+    ("Practice", [("learn.html", "Beginner guide"), ("./#drills", "Aim drills"), ("quiz.html", "Daily hero quiz")]),
+]
 
 
 def nav(page):
     out = []
-    for href, label in NAV:
-        here = href == page or (page == "index.html" and href == "./") or (label == "Tools" and page in TOOLS and page != "tools.html")
-        h = "#drills" if (page == "index.html" and label == "Drills") else href
-        out.append(f'<a href="{h}"' + (' aria-current="page"' if here and label != "Drills" else "") + f">{label}</a>")
-    out.append('<a href="discord.html" class="nav-discord"' + (' aria-current="page"' if page == "discord.html" else "") + ">Discord bot</a>")
-    return '<nav aria-label="Site">' + "".join(out) + "</nav>"
+    for group, links in NAV:
+        inner = "".join('<a href="%s"%s>%s</a>' % (h, ' aria-current="page"' if h == page else "", t) for h, t in links)
+        cur = ' class="nav-g cur"' if any(h == page for h, _ in links) else ' class="nav-g"'
+        out.append(f"<details{cur}><summary>{group}</summary><div>{inner}</div></details>")
+    here = ' aria-current="page"' if page == "discord.html" else ""
+    return ('<nav aria-label="Site"><button type="button" class="nav-search" aria-label="Search">Search</button>'
+            '<button type="button" class="nav-toggle" aria-expanded="false">Menu</button><div class="nav-items">'
+            + "".join(out) + f'<a href="discord.html" class="nav-discord"{here}>Discord bot</a></div></nav>')
 
 
 HEAD = """<!doctype html>
@@ -123,7 +128,7 @@ PAGES = {
     "buildmaker.html": dict(
         title="Deadlock Build Maker: make and share your own build", og="Deadlock Build Maker",
         desc="Make your own Deadlock build: pick up to 12 items, see the total soul cost, stats and gun DPS, and share it with a link.",
-        kicker='<a href="tools.html">Tools</a> · Build maker', h1="Build maker", lede="Pick a hero and up to 12 items. Upgrades replace the item they're built from, like in the game. The link updates as you go, so you can share it.",
+        kicker='<a href="tools.html">Tools</a> · Build maker', h1="Build maker", lede="Pick a hero and up to 12 items (you start with 9 slots; each enemy Walker your team destroys unlocks one more). Upgrades replace the item they're built from, like in the game. The link updates as you go, so you can share it.",
         scripts=["snapshot.js", "items.js", "itemdb.js", "guides.js", "builds.js", "common.js", "buildmakerpage.js"],
         body="""<main class="wrap block">
   <div class="controls">
@@ -152,9 +157,9 @@ PAGES = {
   </div>
 </main>"""),
     "calc.html": dict(
-        title="Deadlock Damage Calculator: gun DPS and time to kill", og="Deadlock Damage Calculator",
-        desc="Work out a Deadlock hero's gun DPS, magazine damage and time to kill with any weapon items, against any health and bullet resist.",
-        kicker='<a href="tools.html">Tools</a> · Damage calculator', h1="Damage calculator", lede="Gun DPS and time to kill for any hero. Tick the items you have, set the target, and see the difference.",
+        title="Deadlock Damage Calculator: guns, abilities and time to kill", og="Deadlock Damage Calculator",
+        desc="Work out a Deadlock hero's gun DPS, ability damage and time to kill with any items, against any health, bullet resist and spirit resist.",
+        kicker='<a href="tools.html">Tools</a> · Damage calculator', h1="Damage calculator", lede="Gun and ability damage for any hero. Tick the items you have, set the target, and see the difference.",
         scripts=["snapshot.js", "items.js", "itemdb.js", "guides.js", "common.js", "calcpage.js"],
         body="""<main class="wrap block">
   <div class="controls">
@@ -165,10 +170,99 @@ PAGES = {
     <label>Target <select id="c-target"></select></label>
     <label>Target health <input id="c-hp" type="number" min="1" step="50" value="1500"></label>
     <label>Target bullet resist % <input id="c-res" type="number" min="-50" max="90" step="1" value="0"></label>
+    <label>Target spirit resist % <input id="c-sres" type="number" min="-50" max="90" step="1" value="0"></label>
   </div>
+  <h3 class="sub-h">Gun</h3>
   <div id="c-out"></div>
-  <div class="block-head c-head"><h3>Weapon items</h3><button type="button" class="btn ghost" id="c-clear">Clear items</button></div>
+  <h3 class="sub-h">Abilities</h3>
+  <div id="c-abil"></div>
+  <div class="block-head c-head"><h3>Damage items</h3><button type="button" class="btn ghost" id="c-clear">Clear items</button></div>
   <div class="c-items" id="c-items"></div>
+</main>"""),
+    "counter.html": dict(
+        title="Deadlock Counter Items: what to buy against any team", og="Deadlock Counter Items",
+        desc="Pick your Deadlock hero and up to six enemies to see which items win more than usual against them, from real matches.",
+        kicker="Items", h1="Counter items", lede="Pick your hero and the enemy team. See which items do better than usual against them, and which do worse.",
+        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "common.js", "counterpage.js"],
+        body="""<main class="wrap block">
+  <div class="controls">
+    <label>Your hero <select id="k-hero"></select></label>
+    <button type="button" class="btn ghost" id="k-clear">Clear enemies</button>
+  </div>
+  <p class="note" id="k-team" aria-live="polite"></p>
+  <div id="k-out"></div>
+  <h3 class="sub-h">Enemies</h3>
+  <div class="picker" id="k-picker"></div>
+</main>"""),
+    "progress.html": dict(
+        title="Deadlock Progress: are you getting better?", og="Deadlock Progress Charts",
+        desc="Charts of your Deadlock souls per minute, win rate, deaths and rank over your last 100 matches.",
+        kicker="Players", h1="My progress", lede="Souls per minute, win rate, deaths and rank over your last 100 matches, so you can see if you're improving.",
+        scripts=["snapshot.js", "common.js", "progresspage.js"],
+        body="""<main class="wrap block">
+  <form class="controls" id="g-form" autocomplete="off">
+    <label class="grow">Steam name, profile link or ID <input id="g-q" type="search" required></label>
+    <button class="btn" type="submit">Show</button>
+    <button class="btn ghost" type="button" id="g-forget">Forget me</button>
+  </form>
+  <p class="note" id="g-status" aria-live="polite">Your last player is remembered in this browser only.</p>
+  <div id="g-out"></div>
+</main>"""),
+    "learn.html": dict(
+        title="Deadlock Beginner Guide: lanes, souls, objectives and items", og="Deadlock Beginner Guide",
+        desc="How Deadlock works for new players: the goal, souls, lanes, objectives and timers, items, movement and which hero to start with.",
+        kicker="Practice", h1="Beginner guide", lede="What to do at each stage of a match, without the jargon.",
+        scripts=["snapshot.js", "tiers.js", "common.js", "learnpage.js"],
+        body="""<main class="wrap block learn">
+  <nav class="learn-toc" aria-label="On this page"><a href="#goal">The goal</a><a href="#souls">Souls</a><a href="#first">First 10 minutes</a><a href="#mid">10 to 20 minutes</a><a href="#late">Late game</a><a href="#items">Items</a><a href="#move">Moving and melee</a><a href="#hero">First hero</a><a href="#habits">Good habits</a></nav>
+
+  <section id="goal"><h2>The goal</h2>
+    <p>Two teams of six, the Hidden King and the Archmother. You win by killing the enemy <b>Patron</b> at the back of their base. There are three lanes: York (yellow), Broadway (blue, the middle) and Greenwich (green). To reach the Patron you go through these in order:</p>
+    <ol class="learn-path"><li><b>Guardian</b><span>First defence in each lane. Can't be hurt unless a trooper or hero is within 24 m of it.</span></li><li><b>Walker</b><span>Second defence. Each one your team kills unlocks an extra item slot for all of you.</span></li><li><b>Base Guardians</b><span>A pair at each base entrance. Killing one pair makes the Shrines vulnerable.</span></li><li><b>Shrines</b><span>Two of them. Both must fall before the Patron can be hurt.</span></li><li><b>Patron</b><span>Two phases. In the second it drops into its pit, and you have to fight it from inside.</span></li></ol>
+  </section>
+
+  <section id="souls"><h2>Souls</h2>
+    <p>Souls are your money and your level at once. They buy items, and the total you've collected gives you <b>boons</b> (levels, up to 35), which raise your health, gun and melee damage and spirit power and unlock ability points. You start with 600. Your ultimate unlocks at 3,800.</p>
+    <ul class="pc"><li><b>Troopers.</b> Half of the bounty is paid when one dies. The other half floats up as an orb: shoot it to claim it. Shoot the orbs from your own troopers too, so the enemy doesn't get them (a deny).</li><li><b>Haunts</b> (neutral camps). Small camps appear at 2:00, medium at 5:00, large at 8:00.</li><li><b>Crates and Sinner's Sacrifice machines.</b> Machines appear at 8:00. Melee them, and finish with a heavy melee while all the bulbs are lit for the biggest jackpot.</li><li><b>Haunted souls.</b> Some souls are dropped if you die before they become secure, so don't roam the enemy side with a lot of them.</li></ul>
+    <p>Each ability has three upgrades that cost 1, 2 and 5 points. The <a href="builds.html">builds page</a> shows the order for every hero.</p>
+  </section>
+
+  <section id="first"><h2>First 10 minutes: your lane</h2>
+    <ul class="pc"><li>Get last hits, shoot your orbs, deny theirs. This decides your lane more than kills do.</li><li>Stay behind your troopers. A Guardian shoots whoever is near it, so let troopers arrive first.</li><li>Lane Guardians and Walkers get weaker with time: a Guardian takes 50% less damage at the start and 50% more from 12 minutes.</li><li>Low on health? Back off. Dying gives souls away and costs you the next waves.</li><li>Clear small camps near your lane between waves, after pushing your troopers forward.</li></ul>
+  </section>
+
+  <section id="mid"><h2>10 to 20 minutes: objectives</h2>
+    <div class="table-scroll"><table class="ledger"><thead><tr><th>Objective</th><th>When</th><th>What you get</th></tr></thead><tbody>
+      <tr><td>Soul Urn</td><td>10:00, then every 5 min</td><td>Carry it to the far side of the map for souls and permanent buffs. Any enemy melee or stun makes you drop it.</td></tr>
+      <tr><td>Unstable Rift</td><td>About 10 to 12 min, then every 7 min</td><td>Hold the bridge for 12 seconds. Souls for the whole team, plus strong troopers in that lane.</td></tr>
+      <tr><td>Walkers</td><td>After their Guardian falls</td><td>One extra item slot for your whole team each.</td></tr>
+      <tr><td>Midboss</td><td>From the start, under Broadway</td><td>Permanent buffs and three Rejuvenator crystals. Claim each with a heavy melee: your team can revive on the spot. The enemy can steal them.</td></tr>
+    </tbody></table></div>
+    <p>Win a fight, then take something with it: a Walker, the urn, a rift or their camps. Kills alone don't win.</p>
+  </section>
+
+  <section id="late"><h2>Late game: ending it</h2>
+    <ul class="pc"><li>Deaths hurt most now, because respawns are long. Don't wander alone.</li><li>Push a side lane first so troopers are walking in, then group.</li><li>Midboss and its Rejuvenator crystals are the usual way to break a base. The revive lasts 3 minutes, so use it straight away.</li><li>Behind? You earn extra for killing enemies who are far ahead. Defend, catch one out, and trade for an objective.</li></ul>
+  </section>
+
+  <section id="items"><h2>Items</h2>
+    <ul class="pc"><li>You start with <b>9 slots</b>. Three more unlock as your team destroys enemy Walkers, so 12 at most.</li><li>Four price tiers: 800, 1,600, 3,200 and 6,400 souls.</li><li>Some items build into others. The old one is used up and its price comes off the new one.</li><li>Selling gives back half. Before you leave the shop area, you get the full price back.</li><li>Don't know what to buy? Follow your hero's <a href="builds.html">build</a>, then use <a href="counter.html">counter items</a> for the enemy team.</li></ul>
+  </section>
+
+  <section id="move"><h2>Moving and melee</h2>
+    <p>Default keys; check yours in the settings.</p>
+    <ul class="pc"><li><b>Dash and air jump</b> each use stamina. Jump off a wall and the first one is free.</li><li><b>Dash jump:</b> press jump during a dash, when the stamina bars under your crosshair turn blue. Costs 2 stamina in total.</li><li><b>Slide:</b> crouch (Ctrl) with enough speed.</li><li><b>Ziplines</b> run above each lane, as far as your troopers have pushed. Fastest way back.</li><li><b>Melee:</b> tap Q for light, hold it for heavy. <b>Parry</b> blocks melee for 0.75 seconds, so parry when you see a heavy wind-up.</li></ul>
+  </section>
+
+  <section id="hero"><h2>Your first hero</h2>
+    <p>These take the least practice and are winning right now. Tiers come from the site's <a href="stats.html#skill">skill tier list</a>.</p>
+    <div class="now"><ol class="now-list" id="learn-heroes"></ol></div>
+  </section>
+
+  <section id="habits"><h2>Good habits</h2>
+    <ol class="g-tips"><li>Play two or three heroes, not ten.</li><li>Spend your souls. Unspent souls don't help you in a fight.</li><li>Look at the minimap often. If you can't see enemies on it, assume they're coming for you.</li><li>After a loss, put the match in <a href="match.html">match review</a> and fix one thing.</li><li>Warm up with five minutes of <a href="./#drills">aim drills</a>.</li></ol>
+    <p class="fine">Game facts checked against <a href="https://deadlock.wiki">deadlock.wiki</a> on 1 December 2026. Valve changes numbers often, so a timer or price here can be out of date after a patch. Good habits are this site's own advice.</p>
+  </section>
 </main>"""),
     "compare.html": dict(
         title="Deadlock Hero Compare: two heroes side by side", og="Deadlock Hero Compare",
@@ -216,6 +310,8 @@ def main():
             path = os.path.join(site, f)
             s = open(path, encoding="utf-8").read()
             s2 = re.sub(r'<nav aria-label="Site">.*?</nav>', nav(f), s, count=1, flags=re.S)
+            if 'src="nav.js"' not in s2:
+                s2 = s2.replace("</body>", '<script src="nav.js"></script>\n</body>')
             if s2 != s:
                 open(path, "w", encoding="utf-8", newline="\n").write(s2)
     print("pages written")

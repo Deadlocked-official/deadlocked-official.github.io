@@ -3,11 +3,17 @@ name: Daily refresh of builds, tiers, guides and items
 on:
   schedule:
     - cron: "23 5 * * *" # every day at 05:23 UTC
-  workflow_dispatch: {}  # lets you run it by hand from the Actions tab
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Fail on purpose to test the alert"
+        type: boolean
+        default: false  # lets you run it by hand from the Actions tab
 
 permissions:
   contents: write
   pages: write
+  issues: write
 
 concurrency:
   group: refresh
@@ -18,6 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Fail on purpose (only when testing the alert)
+        if: ${{ inputs.test_alert }}
+        run: exit 1
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # full history, to compare with the site a week ago
@@ -85,3 +95,27 @@ jobs:
           git push
           # Pushes made with the workflow token don't always start a Pages build, so ask for one.
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will publish it."
+
+      - name: Open an issue if this failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Daily refresh is failing"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number -q '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$TITLE" --body "The site may be out of date until this is fixed. Failed run: $RUN_URL"
+          fi
+
+      - name: Close the issue once it works again
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Daily refresh is failing"
+        run: |
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number -q '.[].number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Working again."
+          done
