@@ -4,7 +4,7 @@
   var form = document.getElementById("m-form"), q = document.getElementById("m-q"), status = document.getElementById("m-status");
   var board = document.getElementById("m-board"), review = document.getElementById("m-review");
   var match = null, metricsCache = {}, curveCache = {};
-  var TEAM = ["Amber", "Sapphire"];
+  var TEAM = ["Hidden King", "Archmother"];
 
   function since(days) { return Math.floor(Date.now() / 1000) - days * 86400; }
   function metrics(hero) {

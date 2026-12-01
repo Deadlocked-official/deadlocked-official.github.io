@@ -40,7 +40,7 @@
 
   function render() {
     var f = search.value.trim().toLowerCase();
-    if (!P.patches.length) { list.innerHTML = '<p class="note draft-empty">No patches recorded yet. The tracker checks the game data every week.</p>'; return; }
+    if (!P.patches.length) { list.innerHTML = '<p class="note draft-empty">No patches recorded yet. The tracker checks the game data every 2 hours.</p>'; return; }
     var html = P.patches.map(function (p) {
       var heroes = Object.keys(p.heroes).sort().filter(function (h) { return !f || h.toLowerCase().indexOf(f) > -1; });
       var items = Object.keys(p.items).sort().filter(function (i) { return !f || i.toLowerCase().indexOf(f) > -1; });

@@ -49,7 +49,7 @@
       '<div class="gstat"><span>Total cost</span><b>' + cost.toLocaleString("en-US") + "</b></div>" +
       '<div class="gstat"><span>Slots</span><b>' + build.length + "<i>/ 12</i></b><small>" + slots.weapon + " weapon · " + slots.vitality + " vitality · " + slots.spirit + " spirit</small></div>";
     if (h.weapon) {
-      var g0 = D.gun(h.weapon, [], 0, 20), g = D.gun(h.weapon, build, 0, 20);
+      var g0 = D.gun(h.weapon, [], 0, 19), g = D.gun(h.weapon, build, 0, 19);
       html += '<div class="gstat"><span>Gun DPS</span><b>' + g.burst.toFixed(0) + "<i>was " + g0.burst.toFixed(0) + "</i></b><small>" + g.sustained.toFixed(0) + " with reloads, at level 20</small></div>";
     }
     html += "</div>";

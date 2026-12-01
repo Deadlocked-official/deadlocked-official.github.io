@@ -1,8 +1,8 @@
-name: Weekly refresh of builds, tiers, guides and items
+name: Daily refresh of builds, tiers, guides and items
 
 on:
   schedule:
-    - cron: "0 6 * * 1" # every Monday at 06:00 UTC
+    - cron: "23 5 * * *" # every day at 05:23 UTC
   workflow_dispatch: {}  # lets you run it by hand from the Actions tab
 
 permissions:
@@ -19,13 +19,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, to compare with the site a week ago
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Save last week's data (for "What changed")
-        run: mkdir -p "$RUNNER_TEMP/old" && cp tiers.js builds.js itemdb.js "$RUNNER_TEMP/old/" 2>/dev/null || true
+      - name: Get the data from a week ago (for "What changed")
+        run: |
+          mkdir -p "$RUNNER_TEMP/old"
+          for f in tiers.js builds.js itemdb.js; do
+            c=$(git rev-list -1 --before="7 days ago" HEAD -- "$f")
+            [ -n "$c" ] || c=$(git rev-list HEAD -- "$f" | tail -1) # site younger than a week: use the first copy
+            git show "$c:$f" > "$RUNNER_TEMP/old/$f"
+            echo "$f: comparing with $(git show -s --format=%cs "$c")"
+          done
 
       - name: Refresh hero list and saved stats (picks up new heroes)
         run: python tools/make_snapshot.py .
@@ -68,10 +77,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add snapshot.js patches.js data/gamestate.json items.js builds.js tiers.js guides.js itemdb.js changes.js history.js data/history.json sitemap.xml
           if git diff --cached --quiet; then
-            echo "Nothing changed this week."
+            echo "Nothing changed today."
             exit 0
           fi
-          git commit -m "Weekly refresh: builds and skill tiers ($(date -u +%F))"
+          git commit -m "Daily refresh: builds and skill tiers ($(date -u +%F))"
+          git pull --rebase
           git push
           # Pushes made with the workflow token don't always start a Pages build, so ask for one.
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will publish it."

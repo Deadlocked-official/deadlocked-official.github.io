@@ -47,7 +47,7 @@ jobs:
             echo "Nothing to publish."
             exit 0
           fi
-          git commit -m "New game patch: update patch tracker ($(date -u +%F))"
+          git commit -m "Game version check ($(date -u +%F))"
           git pull --rebase
           git push
           gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || echo "Pages build request failed; the next push will publish it."

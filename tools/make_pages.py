@@ -86,7 +86,7 @@ PAGES = {
   <div class="duo-cols t-movers" id="t-movers"></div>
   <h3 class="sub-h">Pick heroes</h3>
   <div class="picker" id="t-picker"></div>
-  <p class="fine">Rebuilt every Monday from api.deadlock-api.com. Weeks with fewer than 50 games on a hero are left out.</p>
+  <p class="fine">A new week is added after it ends, from api.deadlock-api.com. Weeks with fewer than 50 games on a hero are left out.</p>
 </main>"""),
     "match.html": dict(
         title="Deadlocked Match Review: see what went right and wrong", og="Deadlocked Match Review",
@@ -160,7 +160,7 @@ PAGES = {
   <div class="controls">
     <label>Your hero <select id="c-hero"></select></label>
     <label>Both heroes at
-      <select id="c-lvl"><option value="0">Start of the game</option><option value="10">Level 10 (about 8 min)</option><option value="20" selected>Level 20 (about 20 min)</option><option value="30">Level 30 (late game)</option><option value="35">Max level</option></select>
+      <select id="c-lvl"><option value="0">Level 1</option><option value="9">Level 10</option><option value="19" selected>Level 20</option><option value="29">Level 30</option><option value="35">Level 36 (max)</option></select>
     </label>
     <label>Target <select id="c-target"></select></label>
     <label>Target health <input id="c-hp" type="number" min="1" step="50" value="1500"></label>

@@ -63,7 +63,11 @@ def fmt_prop(p):
     if post and v.endswith(post):
         post = ""
     label = p.get("label") or p.get("postvalue_label") or ""
-    return f"{sign}{v}{post} {label}".strip() if label else None
+    text = f"{sign}{v}{post} {label}".strip()
+    # Game data sometimes repeats or spaces out the unit: "+1.5m m Move Speed", "+10 s Restore Delay".
+    text = re.sub(r"^([+-]?[\d.]+)\s*(m|s|%)(?:\s+\2)?\s+", r"\1\2 ", text)
+    text = text.replace("m m/s ", "m/s ")
+    return text if label else None
 
 
 def tooltip_props(it):

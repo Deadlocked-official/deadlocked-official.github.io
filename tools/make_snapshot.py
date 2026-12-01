@@ -1,7 +1,7 @@
 """Write snapshot.js: the hero list (names, pictures) plus a saved copy of the live stats every page falls back to.
 
 Contains: every playable hero with its card picture and last-14-day win/match totals, lane-duo pairs,
-hero-vs-hero matchups, and the top 100 of each regional leaderboard. Rebuilt weekly so new heroes appear.
+hero-vs-hero matchups, and the top 100 of each regional leaderboard. Rebuilt daily so new heroes appear.
 
 Usage: python tools/make_snapshot.py <site_dir>
 """
@@ -49,7 +49,7 @@ def main():
         raise SystemExit(f"Only {len(out)} heroes came back; keeping the old snapshot.js")
     data = {"taken": time.strftime("%Y-%m-%d"), "days": 14, "rank": "All ranks", "heroes": out}
     with open(os.path.join(site, "snapshot.js"), "w", encoding="utf-8") as f:
-        f.write("// Saved copy of api.deadlock-api.com data: the hero list and a fallback for the live stats. Rebuilt weekly.\n")
+        f.write("// Saved copy of api.deadlock-api.com data: the hero list and a fallback for the live stats. Rebuilt daily.\n")
         f.write("window.SNAPSHOT = " + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";\n")
         f.write("window.SNAPSHOT.pairs = " + json.dumps(pairs, separators=(",", ":")) + ";\n")
         f.write("window.SNAPSHOT.counters = " + json.dumps(counters, separators=(",", ":")) + ";\n")

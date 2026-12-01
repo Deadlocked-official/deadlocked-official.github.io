@@ -1,6 +1,6 @@
-"""Write changes.js: what moved since last week's refresh.
+"""Write changes.js: what moved over the last week.
 
-Compares last week's tiers.js, builds.js and itemdb.js (saved by the weekly job before it rebuilds)
+Compares tiers.js, builds.js and itemdb.js from a week ago (the daily job takes them from git history)
 with the new ones: heroes that changed skill tier, items added to or dropped from each build, and items
 whose grade changed.
 
@@ -58,7 +58,7 @@ def main():
             if ov and ov.get("grade") and v.get("grade") and ov["grade"] != v["grade"]:
                 data["items"].append([int(iid), ov["grade"], v["grade"], ov.get("delta"), v.get("delta")])
     open(os.path.join(site, "changes.js"), "w", encoding="utf-8").write(
-        "// What changed since last week's refresh, made by tools/make_changes.py.\n"
+        "// What changed over the last week, made by tools/make_changes.py.\n"
         "window.CHANGES = " + json.dumps(data, separators=(",", ":"), ensure_ascii=False) + ";\n")
     print("changes:", "first run" if data["first"] else f"{len(data['tiers'])} tier moves, {len(data['builds'])} builds changed, {len(data['items'])} item grades")
 

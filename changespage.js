@@ -47,10 +47,10 @@
   // Weekly rebuild changes.
   var el = document.getElementById("c-weekly");
   if (C.first) {
-    el.innerHTML = '<div class="block-head"><h2>This week\'s rebuild</h2></div><p class="note draft-empty">The first weekly comparison arrives with the next Monday refresh. From then on, this shows which heroes changed skill tier, which items came into or dropped out of each build, and which items changed grade.</p>';
+    el.innerHTML = '<div class="block-head"><h2>Changes over the last week</h2></div><p class="note draft-empty">The first comparison arrives with the next daily refresh. From then on, this shows which heroes changed skill tier, which items came into or dropped out of each build, and which items changed grade.</p>';
     return;
   }
-  var html = '<div class="block-head"><h2>This week\'s rebuild</h2><p class="note">' + fmtDate(C.from) + ' → ' + fmtDate(C.to) + '</p></div>';
+  var html = '<div class="block-head"><h2>Changes over the last week</h2><p class="note">' + fmtDate(C.from) + ' → ' + fmtDate(C.to) + '</p></div>';
   html += '<h3 class="sub-h">Skill tier moves</h3>' + (C.tiers.length ? '<ol class="duo-list">' + C.tiers.map(function (t) {
     var h = byName[t[0]];
     return '<li>' + himg(h) + '<span class="nm"><a href="guide.html#' + slug(t[0]) + '">' + esc(t[0]) + '</a><small class="why">now ' + (t[5] === "harder" ? "harder" : "easier") + ' to learn</small></span><span class="val">' + t[1] + ' → ' + t[2] + '<small>' + t[3] + ' → ' + t[4] + '</small></span></li>';

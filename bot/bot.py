@@ -81,7 +81,7 @@ class Bot(discord.Client):
         now = datetime.datetime.now(datetime.timezone.utc)
         week = now.strftime("%G-W%V")
         st = state()
-        # The website rebuilds Monday 06:00 UTC; post from 08:00 to give it time.
+        # The website rebuilds daily around 05:30 UTC; post from 08:00 to give it time.
         if now.weekday() != 0 or now.hour < 8 or st.get("last_week") == week or not st["channels"]:
             return
         await asyncio.to_thread(self.data.load)
@@ -106,14 +106,16 @@ class Bot(discord.Client):
         except Exception as e:
             print("patch check failed:", e)
             return
-        latest = (patches.get("PATCHES") or {}).get("latest")
+        # Newest version where a value really changed; "latest" also moves on builds that change nothing.
+        found = (patches.get("PATCHES") or {}).get("patches") or []
+        latest = found[0]["version"] if found else None
         if not latest:
             return
-        if st.get("last_patch") is None:  # first run: remember the current patch, don't announce it
-            st["last_patch"] = latest
+        if st.get("last_patch_change") is None:  # first run: remember the current patch, don't announce it
+            st["last_patch_change"] = latest
             save_state(st)
             return
-        if latest == st["last_patch"]:
+        if latest == st["last_patch_change"]:
             return
         await asyncio.to_thread(self.data.load)
         d = self.data.patch()
@@ -125,7 +127,7 @@ class Bot(discord.Client):
                     await ch.send(embed=embed(d))
                 except discord.HTTPException as e:
                     print("couldn't post to", cid, e)
-        st["last_patch"] = latest
+        st["last_patch_change"] = latest
         save_state(st)
 
     @patch_watch.before_loop
