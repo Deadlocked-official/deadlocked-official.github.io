@@ -3,6 +3,7 @@ name: Daily refresh of builds, tiers, guides and items
 on:
   schedule:
     - cron: "23 5 * * *" # every day at 05:23 UTC
+    - cron: "41 14 * * *" # backup, in case GitHub skipped the morning run; does nothing if today's update is done
   workflow_dispatch:
     inputs:
       test_alert:
@@ -20,7 +21,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.c.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: builds.js
+      - id: c
+        name: Has today's update already happened?
+        run: |
+          taken=$(grep -o '"taken":"[0-9-]*"' builds.js | head -1 | cut -d'"' -f4)
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$taken" = "$(date -u +%F)" ]; then
+            echo "Already updated today ($taken)."; echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Last update: $taken"; echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   refresh:
+    needs: check
+    if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
