@@ -16,6 +16,9 @@ Slash commands that answer from the Deadlocked website's data, so the bot update
 | `/compare hero against` | Two heroes side by side |
 | `/trends hero` | Win and pick rate over 8 weeks |
 | `/match match_id` | Scoreboard, with a link to review it |
+| `/link steam_name_or_id` | Links your Discord to your Deadlock account (saved in state.json) |
+| `/me` | Your rank, last 20 games and most played heroes |
+| `/unlink` | Forgets your linked account |
 | `/quiz-here`, `/quiz-stop` | Post the daily quiz in this channel (server managers only) |
 | `/weekly-here` | Post "What changed this week" in this channel every Monday (server managers only) |
 | `/weekly-stop` | Stop the Monday posts in this channel |

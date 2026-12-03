@@ -31,10 +31,10 @@
     if (!m) return;
     var id = String(BigInt(m[1]) - BigInt("76561197960265728"));
     store(ACCT, id); store(ACCT_INFO, null);
-    location.replace("player.html#" + id);
+    location.replace("me.html#" + id);
   })();
   function steamLogin() {
-    var back = location.origin + location.pathname.replace(/[^/]*$/, "") + "player.html";
+    var back = location.origin + location.pathname.replace(/[^/]*$/, "") + "me.html";
     var p = { "openid.ns": "http://specs.openid.net/auth/2.0", "openid.mode": "checkid_setup", "openid.return_to": back, "openid.realm": location.origin + "/",
       "openid.identity": "http://specs.openid.net/auth/2.0/identifier_select", "openid.claimed_id": "http://specs.openid.net/auth/2.0/identifier_select" };
     location.href = "https://steamcommunity.com/openid/login?" + new URLSearchParams(p).toString();
@@ -48,16 +48,26 @@
     var id = window.DeadlockedAccount.id();
     if (!id) { acctEl.innerHTML = '<button type="button" class="nav-steam">Sign in with Steam</button>'; acctEl.firstChild.addEventListener("click", steamLogin); return; }
     var info = null; try { info = JSON.parse(read(ACCT_INFO) || "null"); } catch (e) { info = null; }
-    acctEl.innerHTML = '<details class="nav-g"><summary>' + (info && info.a ? '<img src="' + esc(info.a) + '" alt="" referrerpolicy="no-referrer">' : "") + esc(info && info.n ? info.n : "Me") + '</summary><div><a href="player.html#' + id + '">My profile</a><a href="progress.html#' + id + '">My progress</a><a href="match.html">My matches</a><button type="button" class="nav-out">Sign out</button></div></details>';
+    acctEl.innerHTML = '<details class="nav-g"><summary>' + (info && info.a ? '<img src="' + esc(info.a) + '" alt="" referrerpolicy="no-referrer">' : "") + esc(info && info.n ? info.n : "Me") + '</summary><div><a href="me.html#' + id + '">My dashboard</a><a href="player.html#' + id + '">My profile</a><a href="progress.html#' + id + '">My progress</a><a href="match.html">My matches</a><button type="button" class="nav-out">Sign out</button></div></details>';
     var d = acctEl.querySelector("details");
     groups.push(d);
     d.addEventListener("toggle", function () { if (d.open) closeGroups(d); });
-    acctEl.querySelector(".nav-out").addEventListener("click", function () { window.DeadlockedAccount.signOut(); if (/player|progress/.test(location.pathname)) location.href = location.pathname; });
+    acctEl.querySelector(".nav-out").addEventListener("click", function () { window.DeadlockedAccount.signOut(); if (/player|progress|me\.html/.test(location.pathname)) location.href = location.pathname; });
     if (!info) fetch("https://api.deadlock-api.com/v1/players/steam?account_ids=" + id).then(function (r) { return r.json(); }).then(function (l) {
       if (l && l[0] && window.DeadlockedAccount.id() === id) { store(ACCT_INFO, JSON.stringify({ n: String(l[0].personaname).slice(0, 32), a: l[0].avatar })); drawAccount(); }
     }).catch(function () { /* name is optional */ });
   }
   drawAccount();
+
+  // ---- Feedback link and offline/app support ----
+  var foot = document.querySelector("footer.foot");
+  if (foot) {
+    var fb = document.createElement("p");
+    fb.className = "foot-fb";
+    fb.innerHTML = '<a href="https://github.com/Deadlocked-official/deadlocked-official.github.io/issues/new?template=feedback.yml&amp;labels=feedback">Send feedback or report a bug</a> · <a href="discord.html">Discord bot</a>';
+    foot.appendChild(fb);
+  }
+  if ("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () { /* optional */ }); });
 
   // ---- Search ----
   var dlg = document.createElement("dialog");

@@ -9,7 +9,7 @@ NAV = [
     ("Heroes", [("guide.html", "Hero guides"), ("builds.html", "Builds"), ("stats.html", "Stats and roles"), ("compare.html", "Hero compare"), ("draft.html", "Draft helper")]),
     ("Meta", [("trends.html", "Trends"), ("changes.html", "What changed"), ("patches.html", "Patches"), ("tiermaker.html", "Tier list maker")]),
     ("Items", [("items.html", "Item tier list"), ("counter.html", "Counter items"), ("buildmaker.html", "Build maker"), ("calc.html", "Damage calculator")]),
-    ("Players", [("player.html", "Player lookup"), ("progress.html", "My progress"), ("match.html", "Match review")]),
+    ("Players", [("me.html", "My dashboard"), ("player.html", "Player lookup"), ("progress.html", "My progress"), ("match.html", "Match review")]),
     ("Practice", [("learn.html", "Beginner guide"), ("./#drills", "Aim drills"), ("quiz.html", "Daily hero quiz")]),
 ]
 
@@ -40,6 +40,7 @@ HEAD = """<!doctype html>
 <meta property="og:image" content="{site}og.png">
 <link rel="canonical" href="{url}">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e1513">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -63,7 +64,7 @@ HEAD = """<!doctype html>
 """
 FOOT = """
 <footer class="wrap foot">
-  <p>Unofficial fan site. Not made by or affiliated with Valve. Deadlock and all hero and item art are © Valve Corporation. Data from <a href="https://deadlock-api.com">deadlock-api.com</a>.</p>
+  <p>Deadlock and all hero and item art are © Valve Corporation. Data from <a href="https://deadlock-api.com">deadlock-api.com</a>.</p>
 </footer>
 {scripts}
 </body>
@@ -71,6 +72,23 @@ FOOT = """
 """
 
 PAGES = {
+    "me.html": dict(
+        title="My Deadlock Dashboard: rank, coaching and hero picks", og="My Deadlock Dashboard",
+        desc="Your Deadlock rank and recent games, coaching from your last 20 matches, hero picks that suit you, and a side-by-side with a friend.",
+        kicker="Players", h1="My dashboard", lede="Your rank and last games, what to work on from your last 20 matches, heroes to play, and how you compare with a friend.",
+        scripts=["snapshot.js", "tiers.js", "roles.js", "common.js", "sharecard.js", "mepage.js"],
+        body="""<main class="wrap block">
+  <section id="d-start" hidden>
+    <div class="d-signin"><button type="button" class="btn" id="d-steam">Sign in with Steam</button><p class="note">Steam only tells this site your public Steam ID. It's remembered in this browser, so next time the dashboard opens straight away. No password or private data.</p></div>
+    <form class="controls" id="d-form" role="search" autocomplete="off">
+      <label class="grow">Or type a Steam name, profile link or account ID <input id="d-q" type="search" required></label>
+      <button class="btn ghost" type="submit">Open</button>
+    </form>
+    <ul class="p-results" id="d-results"></ul>
+  </section>
+  <p class="note" id="d-status" aria-live="polite"></p>
+  <div id="d-out"></div>
+</main>"""),
     "trends.html": dict(
         title="Deadlock Hero Trends: win rate and pick rate by week", og="Deadlock Hero Trends",
         desc="How every Deadlock hero's win rate and pick rate changed week by week, with patches marked and the biggest risers and fallers.",
@@ -97,7 +115,7 @@ PAGES = {
         title="Deadlocked Match Review: see what went right and wrong", og="Deadlocked Match Review",
         desc="Review any Deadlock match: map replay, soul lead, fights, lane comparison, damage, death map, ability order and item timings.",
         kicker="Match review", h1="Review a match", lede="Paste a match ID for a map replay, the turning points, and a full breakdown of any player: lane, souls, damage, deaths, fights, abilities and items.",
-        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "common.js", "matchlib.js", "matchpage.js"],
+        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "common.js", "matchlib.js", "sharecard.js", "matchpage.js"],
         body="""<main class="wrap block">
   <form class="controls" id="m-form" autocomplete="off">
     <label class="grow">Match ID
@@ -312,6 +330,8 @@ def main():
             path = os.path.join(site, f)
             s = open(path, encoding="utf-8").read()
             s2 = re.sub(r'<nav aria-label="Site">.*?</nav>', nav(f), s, count=1, flags=re.S)
+            if 'rel="manifest"' not in s2:
+                s2 = s2.replace("</head>", '<link rel="manifest" href="manifest.webmanifest">\n</head>', 1)
             if 'src="nav.js"' not in s2:
                 s2 = s2.replace("</body>", '<script src="nav.js"></script>\n</body>')
             if s2 != s:

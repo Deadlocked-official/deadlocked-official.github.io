@@ -3,7 +3,7 @@
 Commands: /build /counter /guide /tier /item /meta /patch /player /quiz
           /weekly-here (post "What changed" in this channel every Monday) and /weekly-stop
           /patch-alerts-here (post as soon as a new game patch is found) and /patch-alerts-stop
-          /compare /trends /match, and /quiz-here (post the daily quiz in this channel) and /quiz-stop
+          /compare /trends /match, /link /me /unlink, and /quiz-here (post the daily quiz in this channel) and /quiz-stop
 
 Setup: see README.md. The bot token goes in a file called .env next to this file:  DISCORD_TOKEN=...
 """
@@ -246,6 +246,48 @@ async def player_cmd(inter: discord.Interaction, steam_name: str):
         await inter.followup.send(embed=embed(d))
     else:
         await inter.followup.send(f"No player found for **{steam_name}**, or their match history is private.")
+
+
+@bot.tree.command(name="link", description="Link your Discord to your Deadlock account, so /me shows your stats")
+async def link_cmd(inter: discord.Interaction, steam_name_or_id: str):
+    await inter.response.defer(ephemeral=True)
+    try:
+        found = await asyncio.to_thread(bot.data.resolve_player, steam_name_or_id)
+    except Exception:
+        found = None
+    if not found:
+        await inter.followup.send("No active player found. Try your Steam profile link or account ID (it's in the address of your dashboard on the site).", ephemeral=True)
+        return
+    pid, name = found
+    s = state()
+    s.setdefault("links", {})[str(inter.user.id)] = pid
+    save_state(s)
+    await inter.followup.send(f"Linked to **{name}** (ID {pid}). Use **/me** to see your stats. Wrong player? Run /link again with your account ID.", ephemeral=True)
+
+
+@bot.tree.command(name="unlink", description="Forget the Deadlock account linked to your Discord")
+async def unlink_cmd(inter: discord.Interaction):
+    s = state()
+    gone = s.get("links", {}).pop(str(inter.user.id), None)
+    save_state(s)
+    await inter.response.send_message("Unlinked." if gone else "You didn't have a linked account.", ephemeral=True)
+
+
+@bot.tree.command(name="me", description="Your rank, last 20 games and most played heroes (link first with /link)")
+async def me_cmd(inter: discord.Interaction):
+    pid = state().get("links", {}).get(str(inter.user.id))
+    if not pid:
+        await inter.response.send_message("Link your account first: **/link** with your Steam name or account ID.", ephemeral=True)
+        return
+    await inter.response.defer()
+    try:
+        d = await asyncio.to_thread(bot.data.me, pid)
+    except Exception:
+        d = None
+    if d:
+        await inter.followup.send(embed=embed(d))
+    else:
+        await inter.followup.send("Your matches couldn't be loaded. Your match history may be private, or the stats site is busy. Try again in a minute.")
 
 
 @bot.tree.command(name="quiz", description="Today's hero quiz and aim challenge")

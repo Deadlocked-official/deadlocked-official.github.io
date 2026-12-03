@@ -222,6 +222,49 @@ class Data:
         return {"title": p["personaname"], "url": SITE + "player.html#" + str(pid), "thumb": p.get("avatarfull"),
                 "description": f"**{rname}** · {games:,} games · {100 * wins / games if games else 0:.1f}% win", "fields": [("Most played", top or "No public games")]}
 
+    def resolve_player(self, text):
+        """A Steam name, profile link, SteamID64 or account ID -> (account_id, name), or None."""
+        t = text.strip()
+        m = re.search(r"\d{5,20}", t)
+        if m and (t.isdigit() or "profiles/" in t):
+            n = int(m.group(0))
+            pid = n - 76561197960265728 if n > 76561197960265728 else n
+            prof = get_json(f"{API}/v1/players/steam?account_ids={pid}")
+            return pid, (prof[0]["personaname"] if prof else f"Player {pid}")
+        found = get_json(f"{API}/v1/players/steam-search?limit=1&min_matches_played_last_30d=1&search_query={urllib.parse.quote(t)}")
+        return (found[0]["account_id"], found[0]["personaname"]) if found else None
+
+    def me(self, pid):
+        """A linked player's last 20 games, rank and best heroes."""
+        prof = (get_json(f"{API}/v1/players/steam?account_ids={pid}") or [{}])[0]
+        hist = [m for m in get_json(f"{API}/v1/players/{pid}/match-history") if m.get("game_mode") == 1 and m["hero_id"] in self.heroes and m["match_duration_s"] > 480]
+        hist.sort(key=lambda m: -m["start_time"])
+        if not hist:
+            return None
+        last = hist[:20]
+        won = lambda m: m["match_result"] == m["player_team"]
+        wins = sum(1 for m in last if won(m))
+        k, d, a = (sum(m[f] for m in last) for f in ("player_kills", "player_deaths", "player_assists"))
+        spm = sum(m["net_worth"] for m in last) / (sum(m["match_duration_s"] for m in last) / 60)
+        badge = next((m["ranked_display_badge"] for m in hist if m.get("ranked_display_badge")), None)
+        rname = f"{RANKS[badge // 10] if badge // 10 < len(RANKS) else 'Rank'} {badge % 10}" if badge else "Unranked"
+        streak = 0
+        for m in hist:
+            if won(m) != won(hist[0]):
+                break
+            streak += 1
+        by = {}
+        for m in hist[:100]:
+            by.setdefault(m["hero_id"], []).append(m)
+        top = sorted(by.items(), key=lambda kv: -len(kv[1]))[:3]
+        heroes = "\n".join(f"**{self.heroes[h]['name']}**: {len(g)} games, {100 * sum(1 for m in g if won(m)) / len(g):.0f}% win" for h, g in top)
+        recent = " ".join("🟩" if won(m) else "🟥" for m in reversed(hist[:10]))
+        return {"title": prof.get("personaname") or f"Player {pid}", "url": f"{SITE}me.html#{pid}", "thumb": prof.get("avatarfull"),
+                "description": f"**{rname}** · {streak} {'win' if won(hist[0]) else 'loss'}{'' if streak == 1 else ('s' if won(hist[0]) else 'es')} in a row\nLast 10, oldest first: {recent}",
+                "fields": [("Last 20 games", f"{wins}–{len(last) - wins} · KDA {(k + a) / max(1, d):.1f} · {k / len(last):.1f} / {d / len(last):.1f} / {a / len(last):.1f} · {spm:.0f} souls a minute"),
+                           ("Most played (last 100)", heroes),
+                           ("More", f"[Dashboard and coaching]({SITE}me.html#{pid}) · [Last match review]({SITE}match.html#{hist[0]['match_id']}/{pid})")]}
+
     def compare(self, a, b):
         def wr(h):
             return f"{100 * h['wins'] / h['matches']:.1f}%" if h.get("matches") else "–"

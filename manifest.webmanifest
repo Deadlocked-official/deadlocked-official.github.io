@@ -1,0 +1,20 @@
+{
+  "name": "Deadlocked",
+  "short_name": "Deadlocked",
+  "description": "Deadlock builds, meta, counters, match review and your own dashboard.",
+  "start_url": "./me.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1513",
+  "theme_color": "#0e1513",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Builds", "url": "./builds.html" },
+    { "name": "Match review", "url": "./match.html" },
+    { "name": "Hero tier list", "url": "./stats.html" }
+  ]
+}

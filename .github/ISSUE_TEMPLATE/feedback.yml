@@ -1,0 +1,26 @@
+name: Feedback or bug
+description: Tell us what's wrong or what you'd like on Deadlocked
+title: "Feedback: "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - Something is wrong or broken
+        - An idea or request
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      placeholder: For example builds.html#haze
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what would you like?
+    validations:
+      required: true

@@ -19,11 +19,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div class="sitebar"><div class="wrap">
   <a class="brand" href="./">Deadlocked</a>
-  <nav aria-label="Site"><button type="button" class="nav-search" aria-label="Search">Search</button><button type="button" class="nav-toggle" aria-expanded="false">Menu</button><div class="nav-items"><details class="nav-g"><summary>Heroes</summary><div><a href="guide.html">Hero guides</a><a href="builds.html">Builds</a><a href="stats.html">Stats and roles</a><a href="compare.html">Hero compare</a><a href="draft.html">Draft helper</a></div></details><details class="nav-g"><summary>Meta</summary><div><a href="trends.html">Trends</a><a href="changes.html">What changed</a><a href="patches.html">Patches</a><a href="tiermaker.html">Tier list maker</a></div></details><details class="nav-g"><summary>Items</summary><div><a href="items.html">Item tier list</a><a href="counter.html">Counter items</a><a href="buildmaker.html">Build maker</a><a href="calc.html">Damage calculator</a></div></details><details class="nav-g"><summary>Players</summary><div><a href="player.html">Player lookup</a><a href="progress.html">My progress</a><a href="match.html">Match review</a></div></details><details class="nav-g"><summary>Practice</summary><div><a href="learn.html">Beginner guide</a><a href="./#drills">Aim drills</a><a href="quiz.html">Daily hero quiz</a></div></details><a href="discord.html" class="nav-discord" aria-current="page">Discord bot</a></div></nav>
+  <nav aria-label="Site"><button type="button" class="nav-search" aria-label="Search">Search</button><button type="button" class="nav-toggle" aria-expanded="false">Menu</button><div class="nav-items"><details class="nav-g"><summary>Heroes</summary><div><a href="guide.html">Hero guides</a><a href="builds.html">Builds</a><a href="stats.html">Stats and roles</a><a href="compare.html">Hero compare</a><a href="draft.html">Draft helper</a></div></details><details class="nav-g"><summary>Meta</summary><div><a href="trends.html">Trends</a><a href="changes.html">What changed</a><a href="patches.html">Patches</a><a href="tiermaker.html">Tier list maker</a></div></details><details class="nav-g"><summary>Items</summary><div><a href="items.html">Item tier list</a><a href="counter.html">Counter items</a><a href="buildmaker.html">Build maker</a><a href="calc.html">Damage calculator</a></div></details><details class="nav-g"><summary>Players</summary><div><a href="me.html">My dashboard</a><a href="player.html">Player lookup</a><a href="progress.html">My progress</a><a href="match.html">Match review</a></div></details><details class="nav-g"><summary>Practice</summary><div><a href="learn.html">Beginner guide</a><a href="./#drills">Aim drills</a><a href="quiz.html">Daily hero quiz</a></div></details><a href="discord.html" class="nav-discord" aria-current="page">Discord bot</a></div></nav>
 </div></div>
 <header class="masthead compact">
   <div class="wrap">
@@ -50,6 +51,8 @@
     <div class="cmd"><code>/compare haze abrams</code><p>Two heroes side by side, and who wins when they meet.</p></div>
     <div class="cmd"><code>/trends warden</code><p>Win rate and pick rate over the last 8 weeks.</p></div>
     <div class="cmd"><code>/match 142461300</code><p>A match's scoreboard, with a link to review it.</p></div>
+    <div class="cmd"><code>/link your Steam name</code><p>Link your Discord to your Deadlock account (only you see the reply). Use your account ID if the name finds someone else.</p></div>
+    <div class="cmd"><code>/me</code><p>Your rank, last 20 games, win streak and most played heroes, with a link to your dashboard. /unlink forgets it.</p></div>
     <div class="cmd"><code>/quiz-here</code><p>Posts the hero quiz in that channel every day. Server managers only.</p></div>
     <div class="cmd"><code>/patch-alerts-here</code><p>Posts what changed after Valve releases a new patch (checked a few times a day). Server managers only.</p></div>
     <div class="cmd"><code>/weekly-here</code><p>Posts "What changed this week" in that channel every Monday. Server managers only.</p></div>
@@ -59,14 +62,14 @@
     <h2>Good to know</h2>
     <div class="cols">
       <div><h3>Same data as the site</h3><p>The bot reads the builds, tiers, guides and patch notes this site rebuilds every day, and checks live stats for /meta and /player.</p></div>
-      <div><h3>Sometimes offline</h3><p>It's a small fan project running on a personal computer, so it isn't online around the clock. If it doesn't answer, try again later.</p></div>
+      <div><h3>Sometimes offline</h3><p>It's a small project running on a personal computer, so it isn't online around the clock. If it doesn't answer, try again later.</p></div>
       <div><h3>What it can see</h3><p>Only the commands you send it. It doesn't read your chat, and it only needs permission to send messages and embeds.</p></div>
     </div>
   </div>
 </main>
 
 <footer class="wrap foot">
-  <p>Unofficial fan site and bot. Not made by or affiliated with Valve or Discord.</p>
+  <p>Deadlock and all hero and item art are © Valve Corporation.</p>
 </footer>
 <script src="nav.js"></script>
 </body>

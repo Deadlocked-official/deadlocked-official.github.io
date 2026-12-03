@@ -668,3 +668,42 @@ input[type=number], input[readonly] { font: 15px var(--body); color: var(--text)
 .p-list img, .p-list .ph { width: 32px; height: 32px; border: 1px solid var(--rule); }
 .p-list small { display: block; color: var(--muted); font: 400 12px var(--mono); }
 .p-signin[hidden] { display: none; }
+
+/* ---- My dashboard ---- */
+.d-signin { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px; border: 1px solid var(--rule); background: var(--panel); margin-bottom: 24px; }
+.d-signin .note { margin: 0; flex: 1 1 320px; }
+.d-head { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-bottom: 24px; }
+.d-avatar { width: 96px; height: 96px; border: 2px solid var(--brass); }
+.d-who { flex: 1 1 300px; min-width: 0; }
+.d-who h2 { font: 900 clamp(36px, 6vw, 56px)/.95 var(--display); text-transform: uppercase; margin: 0 0 10px; overflow-wrap: anywhere; }
+.d-who .kicker { margin-bottom: 8px; }
+.d-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.d-nums { margin-bottom: 8px; }
+.d-recent { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.d-recent a { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid var(--rule); border-left: 4px solid var(--bad); background: var(--panel); color: var(--text); text-decoration: none; }
+.d-recent li.w a { border-left-color: var(--good); }
+.d-recent a:hover { border-color: var(--brass); }
+.d-recent img, .d-recent .ph { width: 40px; height: 50px; object-fit: cover; object-position: top; border: 1px solid var(--rule); flex-shrink: 0; }
+.d-recent span { flex: 1; min-width: 0; line-height: 1.3; }
+.d-recent li.w b { color: var(--good); }
+.d-recent li.l b { color: var(--bad); }
+.d-recent small { display: block; font: 400 12px var(--mono); color: var(--muted); }
+.d-recent i { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--brass); font-style: normal; }
+.d-focus { border: 1px solid var(--brass); background: var(--panel); padding: 18px 22px; margin-bottom: 20px; }
+.d-focus .kicker { margin-bottom: 8px; }
+.d-focus p:last-child { margin: 0; font-size: 18px; }
+.d-picks .p-list span { min-width: 0; line-height: 1.3; }
+.d-picks .p-list b { display: block; }
+.d-picks .p-list small { color: var(--muted); font-size: 13px; }
+.d-picks .p-list img { width: 36px; height: 44px; object-fit: cover; object-position: top; }
+.d-hero { display: inline-flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; }
+.d-hero img, .d-hero .ph { width: 26px; height: 32px; object-fit: cover; object-position: top; border: 1px solid var(--rule); }
+.d-hero:hover { color: var(--brass); }
+.d-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.d-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--text); font: 500 14px var(--body); cursor: pointer; }
+.d-chip:hover { border-color: var(--brass); }
+.d-chip img { width: 28px; height: 28px; }
+.d-chip small { color: var(--muted); font: 400 12px var(--mono); }
+.d-vs td.best { color: var(--good); font-weight: 600; }
+.foot-fb { margin-top: 8px; }
+.d-actions a.btn { text-decoration: none; display: inline-block; }
