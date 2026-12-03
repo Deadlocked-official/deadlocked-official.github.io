@@ -91,5 +91,5 @@
   function fromHash() { var id = location.hash.slice(1); if (/^\d{5,12}$/.test(id)) load(id); }
   window.addEventListener("hashchange", fromHash);
   var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
-  if (!location.hash && saved && /^\d+$/.test(saved)) load(saved); else fromHash();
+  if (!location.hash && saved && /^\d+$/.test(saved)) location.replace("#" + saved); else fromHash();
 })();

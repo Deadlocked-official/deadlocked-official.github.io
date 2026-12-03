@@ -40,19 +40,33 @@
     return n;
   }
 
+  var active = document.getElementById("p-active"), lastQ = "", shown = 24, found = [];
   function search(text) {
     results.innerHTML = ""; profile.innerHTML = "";
+    if (/steamcommunity\.com\/id\//.test(text)) { status.textContent = "Custom profile links (steamcommunity.com/id/…) can't be looked up here. Search the Steam name instead, or use the link with a number in it."; return; }
     var id = /^\s*\d+\s*$/.test(text) || /steamcommunity\.com\/profiles\//.test(text) ? parseId(text) : null;
     if (id) { location.hash = id; return; }
+    lastQ = text; shown = 24;
+    history.replaceState(null, "", "#find=" + encodeURIComponent(text));
     status.textContent = "Searching…";
-    getJSON(API + "steam-search?limit=10&search_query=" + encodeURIComponent(text)).then(function (list) {
-      if (!list.length) { status.textContent = "No players found with that name. Try their exact Steam name, or paste their Steam profile link."; return; }
-      status.textContent = list.length + " player" + (list.length > 1 ? "s" : "") + " found. Pick one:";
-      results.innerHTML = list.map(function (p) {
-        return '<li><a href="#' + p.account_id + '"><img src="' + esc(p.avatarmedium || p.avatar) + '" alt="" referrerpolicy="no-referrer"><span><b>' + esc(p.personaname) + '</b><small>' + (p.countrycode ? esc(p.countrycode) + " · " : "") + "ID " + p.account_id + '</small></span></a></li>';
-      }).join("");
+    getJSON(API + "steam-search?limit=100&search_query=" + encodeURIComponent(text) + (active.checked ? "&min_matches_played_last_30d=1" : "")).then(function (list) {
+      if (text !== lastQ) return;
+      found = list;
+      if (!list.length) { status.textContent = active.checked ? "No active players found with that name. Untick \u201cplayed in the last 30 days\u201d to include everyone." : "No players found with that name. Try part of the name, or paste their Steam profile link."; return; }
+      drawResults();
     }).catch(function () { status.textContent = "The player search couldn't be reached. Try again in a minute."; });
   }
+  function drawResults() {
+    var list = found.slice(0, shown);
+    status.textContent = found.length + (found.length >= 100 ? "+" : "") + " player" + (found.length > 1 ? "s" : "") + " found" + (found.length > shown ? ", showing " + shown : "") + ". Closest name matches first.";
+    results.innerHTML = list.map(function (p) {
+      var g = p.matches_played_last_30d, b = p.last_team_avg_badge;
+      return '<li><a href="#' + p.account_id + '"><img src="' + esc(p.avatarmedium || p.avatar) + '" alt="" referrerpolicy="no-referrer"><span><b>' + esc(p.personaname) + '</b><small>' + (g ? g + " games in 30 days" : "No games in 30 days") + (b ? " · plays around " + esc(rankName(b)) : "") + (p.countrycode ? " · " + esc(p.countrycode) : "") + '</small></span></a></li>';
+    }).join("") + (found.length > shown ? '<li class="p-more"><button type="button" class="btn ghost" id="p-more">Show ' + Math.min(24, found.length - shown) + " more</button></li>" : "");
+    var more = document.getElementById("p-more");
+    if (more) more.addEventListener("click", function () { shown += 24; drawResults(); var f = results.querySelectorAll("a")[shown - 24]; if (f) f.focus(); });
+  }
+  active.addEventListener("change", function () { if (lastQ && !profile.innerHTML) search(lastQ); });
 
   function load(id) {
     results.innerHTML = "";
@@ -71,6 +85,7 @@
       }
       status.textContent = "";
       render(id, steam, rank, heroes, matches);
+      people(id);
       document.title = (steam.personaname || "Player " + id) + " · Deadlocked";
     });
   }
@@ -102,13 +117,14 @@
     if (recent.length >= 10) insights.push("Last " + recent.length + " games: " + rw + " wins (" + Math.round(100 * rw / recent.length) + "%).");
     if (tryList.length) insights.push("Easy heroes doing well right now that you've barely played: " + tryList.map(function (h) { return '<a href="guide.html#' + slug(h.name) + '">' + esc(h.name) + "</a>"; }).join(", ") + ".");
 
+    setTimeout(function () { var me = document.getElementById("p-me"); if (me) me.addEventListener("click", function () { window.DeadlockedAccount.set(String(id)); load(String(id)); }); });
     var badge = rank && rank.badge;
     profile.innerHTML =
       '<div class="build-head p-head">' + (steam.avatarfull ? '<img class="build-pic" src="' + esc(steam.avatarfull) + '" alt="" referrerpolicy="no-referrer">' : "") +
       '<div><h2>' + esc(steam.personaname || "Player " + id) + '</h2><p class="tags">' +
       (badge ? '<span class="p-rank"><img src="' + API + id + '/rank/image?format=webp" alt="" referrerpolicy="no-referrer">' + rankName(badge) + '</span>' : '<span>Unranked</span>') +
       '<a href="progress.html#' + id + '">Progress charts</a><span>' + tot.m.toLocaleString("en-US") + ' games</span><span>' + (tot.m ? (100 * tot.w / tot.m).toFixed(1) : "0") + '% win</span><span>' + ((tot.k + tot.a) / Math.max(1, tot.d)).toFixed(2) + ' KDA</span>' +
-      (steam.profileurl ? '<a href="' + esc(steam.profileurl) + '">Steam profile</a>' : "") + '</p></div></div>' +
+      (steam.profileurl ? '<a href="' + esc(steam.profileurl) + '">Steam profile</a>' : "") + (window.DeadlockedAccount && window.DeadlockedAccount.id() === String(id) ? '<span class="tag-style">You</span>' : '<button type="button" class="linkish" id="p-me">This is me</button>') + '</p></div></div>' +
       (insights.length ? '<h3 class="sub-h">What stands out</h3><ol class="g-tips">' + insights.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ol>' : "") +
       '<h3 class="sub-h">Heroes</h3><div class="table-scroll"><table class="ledger"><thead><tr><th>Hero</th><th class="num">Games</th><th class="num">Win</th><th class="num">vs average</th><th class="num">KDA</th><th class="num">Last played</th></tr></thead><tbody>' +
       rows.slice(0, 25).map(function (r) {
@@ -124,12 +140,41 @@
       }).join("") + '</ul>';
   }
 
+  // Players this person plays with and against most, from public matches.
+  function people(id) {
+    var el = document.createElement("div");
+    el.className = "p-people";
+    profile.appendChild(el);
+    el.innerHTML = '<p class="note">Finding the players they play with…</p>';
+    Promise.all([
+      getJSON(API + id + "/mate-stats?min_matches_played=2").catch(function () { return []; }),
+      getJSON(API + id + "/enemy-stats?min_matches_played=3").catch(function () { return []; })
+    ]).then(function (r) {
+      var mates = (r[0] || []).sort(function (a, b) { return b.matches_played - a.matches_played; }).slice(0, 12);
+      var foes = (r[1] || []).sort(function (a, b) { return b.matches_played - a.matches_played; }).slice(0, 8);
+      var ids = mates.map(function (m) { return m.mate_id; }).concat(foes.map(function (m) { return m.enemy_id; }));
+      if (!ids.length) { el.innerHTML = ""; return; }
+      return getJSON(API + "steam?account_ids=" + ids.join(",")).catch(function () { return []; }).then(function (prof) {
+        if (location.hash.slice(1) !== String(id)) return;
+        var by = {}; prof.forEach(function (p) { by[p.account_id] = p; });
+        function li(pid, m, team) {
+          var p = by[pid] || {}, wr = Math.round(100 * m.wins / m.matches_played);
+          return '<li><a href="#' + pid + '">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" referrerpolicy="no-referrer">' : '<span class="ph"></span>') + '<span class="nm">' + esc(p.personaname || "Player " + pid) + "<small>" + m.matches_played + " games " + (team ? "together, " + wr + "% won" : "against, they won " + wr + "%") + "</small></span></a></li>";
+        }
+        el.innerHTML = '<div class="duo-cols">' + (mates.length ? '<div class="d-block"><h3>Plays with most</h3><ol class="duo-list p-list">' + mates.map(function (m) { return li(m.mate_id, m, true); }).join("") + "</ol></div>" : "") +
+          (foes.length ? '<div class="d-block"><h3>Faced most</h3><ol class="duo-list p-list">' + foes.map(function (m) { return li(m.enemy_id, m, false); }).join("") + "</ol></div>" : "") + '</div><p class="fine">From public match records; players with hidden match history are missing. Click anyone to see their profile.</p>';
+      });
+    }).catch(function () { el.innerHTML = ""; });
+  }
+
   form.addEventListener("submit", function (e) { e.preventDefault(); var t = q.value.trim(); if (t) search(t); });
   function fromHash() {
     var id = location.hash.slice(1);
     if (/^\d+$/.test(id)) load(id);
     else if (id.indexOf("find=") === 0) { try { q.value = decodeURIComponent(id.slice(5)); } catch (e) { return; } search(q.value); }
   }
+  // Opening the page with nothing to look up shows your own profile if you're signed in.
+  if (!location.hash) { var me = null; try { me = localStorage.getItem("deadlocked-account"); } catch (e) { /* storage blocked */ } if (me && /^\d+$/.test(me)) history.replaceState(null, "", "#" + me); }
   window.addEventListener("hashchange", fromHash);
   fromHash();
 })();

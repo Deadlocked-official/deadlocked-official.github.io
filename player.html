@@ -29,7 +29,7 @@
   <div class="wrap">
     <p class="kicker">Player lookup</p>
     <h1>Find a player</h1>
-    <p class="lede">Search a Steam name to see that player's rank, heroes and recent matches, compared with everyone else.</p>
+    <p class="lede">Search a Steam name to see that player's rank, heroes, recent matches and who they play with. Sign in with Steam to jump straight to your own.</p>
   </div>
 </header>
 
@@ -39,7 +39,9 @@
       <input id="p-q" type="search" placeholder="MikaelS" autocomplete="off" required>
     </label>
     <button class="btn" type="submit">Search</button>
+    <label class="check"><input type="checkbox" id="p-active" checked> Only players with games in the last 30 days</label>
   </form>
+  <p class="note p-signin" id="p-signin" hidden><button type="button" class="btn" id="p-steam">Sign in with Steam</button> to open your own profile straight away. Steam only tells this site your public Steam ID, which is remembered in this browser. No password or private data.</p>
   <p class="note" id="p-status"></p>
   <ul class="p-results" id="p-results"></ul>
   <article id="p-profile" aria-live="polite"></article>
@@ -52,5 +54,6 @@
 <script src="tiers.js"></script>
 <script src="playerpage.js"></script>
 <script src="nav.js"></script>
+<script>(function () { var A = window.DeadlockedAccount, p = document.getElementById("p-signin"); if (A && !A.id()) { p.hidden = false; document.getElementById("p-steam").addEventListener("click", A.login); } })();</script>
 </body>
 </html>

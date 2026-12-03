@@ -15,6 +15,50 @@
   });
   document.addEventListener("click", function (e) { if (!nav.contains(e.target)) closeMenu(); else if (e.target.closest("a")) closeMenu(); });
 
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // ---- Steam sign-in ----
+  // Steam sends the visitor back with their public Steam ID. There's no server here, so the ID is only remembered
+  // in this browser to save typing it; it gives the site no password or private data.
+  var ACCT = "deadlocked-account", ACCT_INFO = "deadlocked-account-info";
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  (function steamReturn() {
+    var q = new URLSearchParams(location.search);
+    if (q.get("openid.mode") !== "id_res") return;
+    var m = (q.get("openid.claimed_id") || "").match(/^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
+    history.replaceState(null, "", location.pathname);
+    if (!m) return;
+    var id = String(BigInt(m[1]) - BigInt("76561197960265728"));
+    store(ACCT, id); store(ACCT_INFO, null);
+    location.replace("player.html#" + id);
+  })();
+  function steamLogin() {
+    var back = location.origin + location.pathname.replace(/[^/]*$/, "") + "player.html";
+    var p = { "openid.ns": "http://specs.openid.net/auth/2.0", "openid.mode": "checkid_setup", "openid.return_to": back, "openid.realm": location.origin + "/",
+      "openid.identity": "http://specs.openid.net/auth/2.0/identifier_select", "openid.claimed_id": "http://specs.openid.net/auth/2.0/identifier_select" };
+    location.href = "https://steamcommunity.com/openid/login?" + new URLSearchParams(p).toString();
+  }
+  window.DeadlockedAccount = { id: function () { var v = read(ACCT); return v && /^\d+$/.test(v) ? v : null; }, set: function (id) { store(ACCT, id); store(ACCT_INFO, null); drawAccount(); }, login: steamLogin,
+    signOut: function () { store(ACCT, null); store(ACCT_INFO, null); drawAccount(); } };
+  var items = nav.querySelector(".nav-items"), acctEl = document.createElement("div");
+  acctEl.className = "nav-acct";
+  items.insertBefore(acctEl, items.querySelector(".nav-discord"));
+  function drawAccount() {
+    var id = window.DeadlockedAccount.id();
+    if (!id) { acctEl.innerHTML = '<button type="button" class="nav-steam">Sign in with Steam</button>'; acctEl.firstChild.addEventListener("click", steamLogin); return; }
+    var info = null; try { info = JSON.parse(read(ACCT_INFO) || "null"); } catch (e) { info = null; }
+    acctEl.innerHTML = '<details class="nav-g"><summary>' + (info && info.a ? '<img src="' + esc(info.a) + '" alt="" referrerpolicy="no-referrer">' : "") + esc(info && info.n ? info.n : "Me") + '</summary><div><a href="player.html#' + id + '">My profile</a><a href="progress.html#' + id + '">My progress</a><a href="match.html">My matches</a><button type="button" class="nav-out">Sign out</button></div></details>';
+    var d = acctEl.querySelector("details");
+    groups.push(d);
+    d.addEventListener("toggle", function () { if (d.open) closeGroups(d); });
+    acctEl.querySelector(".nav-out").addEventListener("click", function () { window.DeadlockedAccount.signOut(); if (/player|progress/.test(location.pathname)) location.href = location.pathname; });
+    if (!info) fetch("https://api.deadlock-api.com/v1/players/steam?account_ids=" + id).then(function (r) { return r.json(); }).then(function (l) {
+      if (l && l[0] && window.DeadlockedAccount.id() === id) { store(ACCT_INFO, JSON.stringify({ n: String(l[0].personaname).slice(0, 32), a: l[0].avatar })); drawAccount(); }
+    }).catch(function () { /* name is optional */ });
+  }
+  drawAccount();
+
   // ---- Search ----
   var dlg = document.createElement("dialog");
   dlg.className = "search-dlg";
@@ -23,7 +67,6 @@
   document.body.appendChild(dlg);
   var input = dlg.querySelector("input"), list = dlg.querySelector("ul"), index = null, shown = [], active = 0;
 
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function slug(n) { return n.toLowerCase().replace(/&/g, "and").replace(/^the\s+/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function need(name, file) {
     return new Promise(function (res) {
