@@ -707,3 +707,6 @@ input[type=number], input[readonly] { font: 15px var(--body); color: var(--text)
 .d-vs td.best { color: var(--good); font-weight: 600; }
 .foot-fb { margin-top: 8px; }
 .d-actions a.btn { text-decoration: none; display: inline-block; }
+.d-fresh { font-size: 13px; margin: 0 0 16px; }
+.d-fresh b { color: var(--good); }
+.d-fresh small { display: block; margin-top: 4px; }

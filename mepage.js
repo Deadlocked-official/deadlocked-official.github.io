@@ -5,7 +5,7 @@
   var RANKS = ["Obscurus", "Initiate", "Seeker", "Alchemist", "Arcanist", "Ritualist", "Emissary", "Archon", "Oracle", "Phantom", "Ascendant", "Eternus"];
   var start = document.getElementById("d-start"), status = document.getElementById("d-status"), out = document.getElementById("d-out");
   var form = document.getElementById("d-form"), q = document.getElementById("d-q"), results = document.getElementById("d-results");
-  var cur = null, token = 0;
+  var cur = null, token = 0, watcher = null;
 
   function rankName(b) { return b ? (RANKS[Math.floor(b / 10)] || "Rank") + " " + (b % 10) : "Unranked"; }
   function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
@@ -61,9 +61,10 @@
   // ---------- load ----------
   function load(id) {
     var mine = ++token;
+    if (watcher) { watcher.stop(); watcher = null; }
     start.hidden = true; results.innerHTML = ""; out.innerHTML = ""; status.textContent = "Loading your games…";
     Promise.all([
-      D.getJSON(P + id + "/match-history"),
+      D.history(id),
       D.getJSON(P + "steam?account_ids=" + id).catch(function () { return []; }),
       D.getJSON(P + id + "/rank").catch(function () { return null; })
     ]).then(function (r) {
@@ -76,6 +77,15 @@
       render();
       coach(mine);
       friends(mine);
+      watcher = D.watchGames(id, r[0], function () { return document.getElementById("d-fresh"); }, function (list) {
+        if (mine !== token) return;
+        var gs2 = games(list);
+        if (!gs2.length) return;
+        var added = gs2.filter(function (m) { return !cur.games.some(function (o) { return o.match_id === m.match_id; }); }).length;
+        cur.games = gs2; cur.badge = badgeOf(gs2) || cur.badge; cur.coach = null;
+        render(); coach(token); friends(token);
+        watcher.redraw(added ? added + (added === 1 ? " new game found." : " new games found.") : "");
+      });
     }).catch(function () { if (mine === token) showStart("Those matches couldn't be loaded. Check the ID, or try again in a minute."); });
   }
 
@@ -86,6 +96,7 @@
     var me = window.DeadlockedAccount && window.DeadlockedAccount.id();
     var html = '<div class="d-head">' + (c.steam.avatarfull ? '<img class="d-avatar" src="' + esc(c.steam.avatarfull) + '" alt="" referrerpolicy="no-referrer">' : "") +
       '<div class="d-who"><p class="kicker">' + (me === c.id ? "My dashboard" : "Dashboard") + "</p><h2>" + esc(c.name) + '</h2><p class="tags"><span class="tag-style">' + esc(rankName(c.badge)) + "</span><span>" + month + " games in the last 30 days</span><span>Last 20: " + s20.wins + "–" + (s20.n - s20.wins) + "</span><span>" + streak + (first ? " win" : " loss") + (streak === 1 ? "" : first ? "s" : "es") + ' in a row</span></p></div><div class="d-actions"><button type="button" class="btn" id="d-pic">Save picture</button><a class="btn ghost" href="player.html#' + c.id + '">Full profile</a><a class="btn ghost" href="progress.html#' + c.id + '">Progress charts</a>' + (me !== c.id ? '<button type="button" class="btn ghost" id="d-me">This is me</button>' : "") + "</div></div>";
+    html += '<p class="note d-fresh" id="d-fresh" aria-live="polite"></p>';
     html += '<div class="gstats d-nums">' + [["Win rate", pctS(s20.wr)], ["KDA", s20.kda.toFixed(1)], ["Kills / deaths / assists", s20.k.toFixed(1) + " / " + s20.d.toFixed(1) + " / " + s20.a.toFixed(1)], ["Souls per minute", fmt(s20.spm)], ["Last hits per minute", s20.lhm.toFixed(1)]].map(function (x) { return '<div class="gstat"><span>' + x[0] + "</span><b>" + x[1] + '</b><small>last 20 games</small></div>'; }).join("") + "</div>";
     html += '<h3 class="sub-h">Last games</h3><ol class="d-recent">' + c.games.slice(0, 8).map(function (m) {
       return '<li class="' + (won(m) ? "w" : "l") + '"><a href="match.html#' + m.match_id + "/" + c.id + '">' + D.heroImg(m.hero_id) + "<span><b>" + (won(m) ? "Win" : "Loss") + "</b> " + esc(hname(m.hero_id)) + "<small>" + m.player_kills + " / " + m.player_deaths + " / " + m.player_assists + " · " + fmt(m.net_worth) + " souls · " + ago(m.start_time + m.match_duration_s) + '</small></span><i>Review</i></a></li>';

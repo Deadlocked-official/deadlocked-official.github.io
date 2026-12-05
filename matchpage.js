@@ -335,7 +335,7 @@
   function showRecent() {
     var id = null; try { id = localStorage.getItem("deadlocked-account"); } catch (e) { /* storage blocked */ }
     if (!id || !/^\d+$/.test(id)) return;
-    D.getJSON(D.API + "players/" + id + "/match-history").then(function (list) {
+    D.history(id).then(function (list) {
       if (M || location.hash) return;
       var g = list.filter(function (m) { return m.game_mode === 1; }).sort(function (a, b) { return b.start_time - a.start_time; }).slice(0, 8);
       if (g.length) recent.innerHTML = '<h3 class="sub-h">Your recent matches</h3><ul class="p-matches">' + g.map(function (m) { var w = m.match_result === m.player_team; return '<li class="' + (w ? "w" : "l") + '">' + D.heroImg(m.hero_id) + '<span class="res">' + (w ? "Win" : "Loss") + '</span><span class="nm">' + esc((D.byId[m.hero_id] || {}).name || "Hero") + "<small>" + new Date(m.start_time * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " · " + Math.round(m.match_duration_s / 60) + ' min</small></span><span class="val">' + m.player_kills + " / " + m.player_deaths + " / " + m.player_assists + '</span><a class="m-link" href="#' + m.match_id + "/" + id + '">Review →</a></li>'; }).join("") + "</ul>";

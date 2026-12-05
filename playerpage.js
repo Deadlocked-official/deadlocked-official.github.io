@@ -42,7 +42,7 @@
 
   var active = document.getElementById("p-active"), lastQ = "", shown = 24, found = [];
   function search(text) {
-    results.innerHTML = ""; profile.innerHTML = "";
+    results.innerHTML = ""; profile.innerHTML = ""; loadN++; if (watcher) { watcher.stop(); watcher = null; }
     if (/steamcommunity\.com\/id\//.test(text)) { status.textContent = "Custom profile links (steamcommunity.com/id/…) can't be looked up here. Search the Steam name instead, or use the link with a number in it."; return; }
     var id = /^\s*\d+\s*$/.test(text) || /steamcommunity\.com\/profiles\//.test(text) ? parseId(text) : null;
     if (id) { location.hash = id; return; }
@@ -68,24 +68,33 @@
   }
   active.addEventListener("change", function () { if (lastQ && !profile.innerHTML) search(lastQ); });
 
-  function load(id) {
+  var watcher = null, loadN = 0;
+  function load(id, quiet) {
+    var mine = ++loadN;
+    if (watcher) { watcher.stop(); watcher = null; }
     results.innerHTML = "";
-    status.textContent = "Loading player…";
-    profile.innerHTML = "";
+    if (!quiet) { status.textContent = "Loading player…"; profile.innerHTML = ""; }
     Promise.all([
       getJSON(API + "steam?account_ids=" + id).catch(function () { return []; }),
       getJSON(API + id + "/rank").catch(function () { return null; }),
       getJSON(API + "hero-stats?account_ids=" + id).catch(function () { return []; }),
-      getJSON(API + id + "/match-history").catch(function () { return []; })
+      (window.DL ? window.DL.history(id) : getJSON(API + id + "/match-history")).catch(function () { return []; })
     ]).then(function (r) {
+      if (mine !== loadN) return;
       var steam = (r[0] || [])[0] || {}, rank = r[1], heroes = r[2] || [], matches = r[3] || [];
       if (!heroes.length && !matches.length) {
         status.textContent = "No public matches for this player. Their match history may be private, or they haven't played yet.";
         return;
       }
       status.textContent = "";
+      var y = window.scrollY;
       render(id, steam, rank, heroes, matches);
       people(id);
+      if (quiet) window.scrollTo(0, y);
+      if (window.DL) {
+        watcher = window.DL.watchGames(id, matches, function () { return document.getElementById("p-fresh"); }, function () { if (mine === loadN) load(id, true); });
+        if (quiet) watcher.redraw("New game found.");
+      }
       document.title = (steam.personaname || "Player " + id) + " · Deadlocked";
     });
   }
@@ -124,7 +133,7 @@
       '<div><h2>' + esc(steam.personaname || "Player " + id) + '</h2><p class="tags">' +
       (badge ? '<span class="p-rank"><img src="' + API + id + '/rank/image?format=webp" alt="" referrerpolicy="no-referrer">' + rankName(badge) + '</span>' : '<span>Unranked</span>') +
       '<a href="progress.html#' + id + '">Progress charts</a><span>' + tot.m.toLocaleString("en-US") + ' games</span><span>' + (tot.m ? (100 * tot.w / tot.m).toFixed(1) : "0") + '% win</span><span>' + ((tot.k + tot.a) / Math.max(1, tot.d)).toFixed(2) + ' KDA</span>' +
-      (steam.profileurl ? '<a href="' + esc(steam.profileurl) + '">Steam profile</a>' : "") + (window.DeadlockedAccount && window.DeadlockedAccount.id() === String(id) ? '<span class="tag-style">You</span>' : '<button type="button" class="linkish" id="p-me">This is me</button>') + '</p></div></div>' +
+      (steam.profileurl ? '<a href="' + esc(steam.profileurl) + '">Steam profile</a>' : "") + (window.DeadlockedAccount && window.DeadlockedAccount.id() === String(id) ? '<span class="tag-style">You</span>' : '<button type="button" class="linkish" id="p-me">This is me</button>') + '</p></div></div><p class="note d-fresh" id="p-fresh" aria-live="polite"></p>' +
       (insights.length ? '<h3 class="sub-h">What stands out</h3><ol class="g-tips">' + insights.map(function (x) { return "<li>" + x + "</li>"; }).join("") + '</ol>' : "") +
       '<h3 class="sub-h">Heroes</h3><div class="table-scroll"><table class="ledger"><thead><tr><th>Hero</th><th class="num">Games</th><th class="num">Win</th><th class="num">vs average</th><th class="num">KDA</th><th class="num">Last played</th></tr></thead><tbody>' +
       rows.slice(0, 25).map(function (r) {

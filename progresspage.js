@@ -17,7 +17,7 @@
   function load(id) {
     acct = id; heroF = ""; out.innerHTML = ""; status.textContent = "Loading matches…";
     Promise.all([
-      D.getJSON(D.API + "players/" + id + "/match-history"),
+      D.history(id),
       D.getJSON(D.API + "players/steam?account_ids=" + id).catch(function () { return []; })
     ]).then(function (r) {
       if (acct !== id) return;
