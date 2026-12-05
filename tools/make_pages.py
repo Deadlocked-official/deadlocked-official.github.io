@@ -115,7 +115,7 @@ PAGES = {
         title="Deadlocked Match Review: see what went right and wrong", og="Deadlocked Match Review",
         desc="Review any Deadlock match: map replay, soul lead, fights, lane comparison, damage, death map, ability order and item timings.",
         kicker="Match review", h1="Review a match", lede="Paste a match ID for a map replay, the turning points, and a full breakdown of any player: lane, souls, damage, deaths, fights, abilities and items.",
-        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "common.js", "matchlib.js", "sharecard.js", "matchpage.js"],
+        scripts=["snapshot.js", "items.js", "itemdb.js", "builds.js", "herokeys.js", "common.js", "matchlib.js", "sharecard.js", "matchpage.js"],
         body="""<main class="wrap block">
   <form class="controls" id="m-form" autocomplete="off">
     <label class="grow">Match ID

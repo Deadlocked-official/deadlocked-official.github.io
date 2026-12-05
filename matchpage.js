@@ -178,6 +178,76 @@
     }).join("") + "</tbody></table></div></section>";
   }
 
+  // ---------- what wins games on this hero (from herokeys.js) ----------
+  var KEYTIPS = {
+    dmg: "Fight more once your first items are in, and keep shooting through the whole fight instead of only finishing kills.",
+    dmg10: "Trade shots in lane: hit the enemy whenever they step up for a last hit.",
+    jungle: "Clear the camps near your lane between waves, and the bigger camps once they appear at 8:00.",
+    souls10: "Win the lane on souls: take last hits, shoot your orbs, and don't trade away health for nothing.",
+    cs10: "Kill more troopers in the first 10 minutes. Push the wave, then shoot the orbs.",
+    deaths10: "Play the first 10 minutes safer. Back off when you're low instead of going for one more shot.",
+    acc: 'Hit more shots: fight from a range you can hit from, and warm up with the <a href="./#drills">aim drills</a>.',
+    hs: "Keep your crosshair at head height while you move.",
+    lh: "Take more last hits all game, not just in lane. Push side lanes between fights.",
+    denies: "Shoot the orbs from your own dying troopers so the enemy doesn't get them.",
+    support: "Stay close to your teammates in fights and use your heals and shields early, before they're nearly dead.",
+    antiheal: "Use your healing reduction on the enemy who heals or gets healed most.",
+    taken: "Stand in front: take space and soak damage so your carries can shoot.",
+    mitig: "Build and use your defensive items and abilities so you block more damage.",
+    kp: "Join more fights with your team.",
+    deaths: "Die less over the whole game.",
+    obj: "Hit Guardians and Walkers after a won fight."
+  };
+  function keyValue(k, p) {
+    var l = M.last(p), min = M.dur / 60, s = p.stats || [];
+    function at10(f) {
+      var pt = 0, pv = 0;
+      for (var i = 0; i < s.length; i++) { var t = s[i].time_stamp_s, v = s[i][f] || 0; if (t >= 600) return pv + (v - pv) * (600 - pt) / Math.max(1, t - pt); pt = t; pv = v; }
+      return null;
+    }
+    var shots = (l.shots_hit || 0) + (l.shots_missed || 0);
+    switch (k) {
+      case "souls10": return at10("net_worth");
+      case "dmg10": return at10("player_damage");
+      case "cs10": return at10("creep_kills");
+      case "deaths10": return at10("deaths");
+      case "dmg": return (l.player_damage || 0) / min;
+      case "obj": return (l.boss_damage || 0) / min;
+      case "jungle": return (l.neutral_damage || 0) / min;
+      case "lh": return p.last_hits / min;
+      case "denies": return p.denies;
+      case "acc": return shots > 50 ? l.shots_hit / shots : null;
+      case "hs": return l.hero_bullets_hit > 30 ? (l.hero_bullets_hit_crit || 0) / l.hero_bullets_hit : null;
+      case "support": return ((l.teammate_healing || 0) + (l.teammate_barriering || 0)) / min;
+      case "taken": return (l.player_damage_taken || 0) / min;
+      case "mitig": return (l.damage_mitigated || 0) / min;
+      case "antiheal": return (l.heal_prevented || 0) / min;
+      case "kp": return (p.kills + p.assists) / (min / 10);
+      case "deaths": return p.deaths / (min / 10);
+    }
+    return null;
+  }
+  function keyFmt(k, v) {
+    if (k === "acc" || k === "hs") return (100 * v).toFixed(0) + "%";
+    if (k === "deaths10" || k === "kp" || k === "deaths" || k === "lh") return v.toFixed(1);
+    return fmt(v);
+  }
+  function heroKeysHtml(p, tips) {
+    var HK = window.HEROKEYS, h = HK && HK.heroes[p.hero_id];
+    if (!h || !h.keys || !h.keys.length) return "";
+    var name = esc(hname(p)), low = HK.lower_better || [], rows = "", misses = 0;
+    h.keys.forEach(function (k, i) {
+      var v = keyValue(k, p), t = h.target[k], g = h.gap[k];
+      if (v == null || !t || !g) return;
+      var down = low.indexOf(k) >= 0, better = function (a, b) { return down ? a <= b : a >= b; };
+      var verdict = better(v, t[0]) ? ["g", "Like a winner"] : better(v, t[1]) ? ["m", "Close: above most, below winners"] : ["b", "Below most players"];
+      if (verdict[0] === "b" && ++misses <= 2) { tips.push([92 - 4 * i, "<b>" + esc(HK.labels[k]) + "</b> decides a lot of " + name + " games, and yours was " + keyFmt(k, v) + " against " + keyFmt(k, t[0]) + " for winning " + name + " players. " + (KEYTIPS[k] || "")]); }
+      rows += '<li class="hk-' + verdict[0] + '"><div class="hk-top"><b>' + esc(HK.labels[k]) + '</b><span class="hk-v">' + keyFmt(k, v) + "<small>you</small></span><span class=\"hk-v\">" + keyFmt(k, t[0]) + "<small>winners</small></span><span class=\"hk-v\">" + keyFmt(k, t[1]) + '<small>everyone</small></span><em>' + verdict[1] + '</em></div><p>' + name + " players in the " + (down ? "lowest" : "highest") + " third for this win <b>" + g[0].toFixed(0) + "%</b> of games; the " + (down ? "highest" : "lowest") + " third win " + g[1].toFixed(0) + "%. " + (verdict[0] === "g" ? "" : KEYTIPS[k] || "") + "</p></li>";
+    });
+    if (!rows) return "";
+    return '<section class="m-sec"><h3 class="sub-h">What wins games on ' + name + '</h3><p class="note">' + (misses ? "You were below most players on " + misses + " of these." : "You were at least as good as most " + name + " players on all of these.") + '</p><ol class="hk-list">' + rows + '</ol><p class="fine">From ' + HK.matches.toLocaleString("en-US") + " normal matches over the last " + HK.days + " days, all ranks. These are the stats where " + name + " games are won or lost more than on a typical hero. Winners do more of everything, so kills, deaths and objectives are left out here. Updated every day.</p></section>";
+  }
+
   function soulsHtml(p, tips) {
     var s = M.souls(p), tot = Object.keys(s).reduce(function (n, k) { return n + s[k]; }, 0);
     var rows = Object.keys(s).sort(function (a, b) { return s[b] - s[a]; }).map(function (k) { return [k, s[k], mateAvg(p, function (o) { return M.souls(o)[k] || 0; })]; });
@@ -318,11 +388,11 @@
       if (sc.accuracy < 25) tips.push([48, "Gun accuracy was " + pc(val.accuracy) + " against an average of " + pc(A.accuracy.avg) + '. The <a href="./#drills">aim drills</a> help with this.']);
       if (sc.boss_damage_per_min < 20) tips.push([42, "Little objective damage. After a won fight, hit a Walker or Guardian before going back to farm."]);
       var good = [["net_worth_per_min", "farming"], ["player_damage_per_min", "hero damage"], ["kills_plus_assists", "being in kills"], ["deaths", "staying alive"], ["boss_damage_per_min", "objective damage"], ["last_hits", "last hits"], ["accuracy", "aim"], ["denies", "denying"], ["healing_per_min", "healing"]].filter(function (g) { return sc[g[0]] >= 70; }).sort(function (x, y) { return sc[y[0]] - sc[x[0]]; }).slice(0, 4);
-      var parts = laneHtml(p, tips) + phaseHtml(p) + soulChart(p, cv) + soulsHtml(p, tips) + damageHtml(p, tips) + deathsHtml(p, tips) + fightsHtml(p, tips) + skillHtml(p) + itemsHtml(p, tips);
+      var keysSec = brawl ? "" : heroKeysHtml(p, tips), parts = laneHtml(p, tips) + phaseHtml(p) + soulChart(p, cv) + soulsHtml(p, tips) + damageHtml(p, tips) + deathsHtml(p, tips) + fightsHtml(p, tips) + skillHtml(p) + itemsHtml(p, tips);
       tips.sort(function (x, y) { return y[0] - x[0]; });
       var overall = used.length >= 6 ? used.reduce(function (s, v) { return s + v; }, 0) / used.length : null;
       overallNow = overall;
-      document.getElementById("m-body").innerHTML = '<div class="m-two"><section><h3 class="sub-h">What to work on</h3>' + (tips.length ? '<ol class="g-tips">' + tips.slice(0, 6).map(function (t) { return "<li>" + t[1] + "</li>"; }).join("") + "</ol>" : '<p class="note">Nothing stands out as a big problem.</p>') + '</section><section><h3 class="sub-h">What went well</h3>' + (good.length ? '<ul class="pc pros">' + good.map(function (g) { return "<li>" + g[1].charAt(0).toUpperCase() + g[1].slice(1) + ": better than " + sc[g[0]].toFixed(0) + "%</li>"; }).join("") + "</ul>" : '<p class="note">No single stat was in the top 30% this time.</p>') + (overall != null ? '<p class="note">Across ' + used.length + " stats, you did better than <b>" + overall.toFixed(0) + "%</b> on average.</p>" : "") + "</section></div>" +
+      document.getElementById("m-body").innerHTML = '<div class="m-two"><section><h3 class="sub-h">What to work on</h3>' + (tips.length ? '<ol class="g-tips">' + tips.slice(0, 6).map(function (t) { return "<li>" + t[1] + "</li>"; }).join("") + "</ol>" : '<p class="note">Nothing stands out as a big problem.</p>') + '</section><section><h3 class="sub-h">What went well</h3>' + (good.length ? '<ul class="pc pros">' + good.map(function (g) { return "<li>" + g[1].charAt(0).toUpperCase() + g[1].slice(1) + ": better than " + sc[g[0]].toFixed(0) + "%</li>"; }).join("") + "</ul>" : '<p class="note">No single stat was in the top 30% this time.</p>') + (overall != null ? '<p class="note">Across ' + used.length + " stats, you did better than <b>" + overall.toFixed(0) + "%</b> on average.</p>" : "") + "</section></div>" + keysSec +
         (bench ? '<section class="m-sec"><h3 class="sub-h">Compared with ' + esc(hname(p)) + " players, " + esc(groupName()) + '</h3><div class="m-bench">' + bench + '</div><p class="fine">Matches from the last 14 days. Deaths count the other way. Totals like last hits and kills aren\'t adjusted for match length, so a short match looks lower.</p></section>' : brawl ? "" : '<p class="note">The comparison data couldn\'t be reached. The rest of the review still works.</p>') + parts;
       var ov = document.getElementById("m-overlay");
       if (ov) ov.addEventListener("change", function () { overlay = ov.value; var sec = ov.closest(".m-sec"), box = document.createElement("div"); box.innerHTML = soulChart(p, cv); sec.replaceWith(box.firstChild); bindOverlay(p, cv); });

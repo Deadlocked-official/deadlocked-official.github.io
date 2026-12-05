@@ -710,3 +710,18 @@ input[type=number], input[readonly] { font: 15px var(--body); color: var(--text)
 .d-fresh { font-size: 13px; margin: 0 0 16px; }
 .d-fresh b { color: var(--good); }
 .d-fresh small { display: block; margin-top: 4px; }
+
+/* ---- Match review: what wins games on this hero ---- */
+.hk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hk-list li { border: 1px solid var(--rule); border-left: 4px solid var(--muted); background: var(--panel); padding: 12px 16px; }
+.hk-list li.hk-g { border-left-color: var(--good); }
+.hk-list li.hk-m { border-left-color: var(--brass); }
+.hk-list li.hk-b { border-left-color: var(--bad); }
+.hk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 22px; }
+.hk-top b { flex: 1 1 220px; font-size: 16px; }
+.hk-v { font: 700 22px/1 var(--display); }
+.hk-v small { font: 400 11px var(--mono); color: var(--muted); margin-left: 6px; text-transform: uppercase; letter-spacing: .06em; }
+.hk-top em { font: 500 12px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; }
+.hk-g .hk-top em { color: var(--good); } .hk-m .hk-top em { color: var(--brass); } .hk-b .hk-top em { color: var(--bad); }
+.hk-list p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.hk-list p b { color: var(--text); }
