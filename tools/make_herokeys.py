@@ -13,7 +13,7 @@ API = "https://api.deadlock-api.com/v1/"
 UA = {"User-Agent": "deadlocked-site-builder/1.0"}
 COLS = ("hero_id,team,kills,deaths,assists,net_worth,last_hits,denies,stats.time_stamp_s,stats.net_worth,stats.player_damage,"
         "stats.boss_damage,stats.neutral_damage,stats.shots_hit,stats.shots_missed,stats.hero_bullets_hit,stats.hero_bullets_hit_crit,"
-        "stats.teammate_healing,stats.teammate_barriering,stats.player_damage_taken,stats.damage_mitigated,stats.heal_prevented,stats.deaths,stats.creep_kills")
+        "stats.teammate_healing,stats.teammate_barriering,stats.player_damage_taken,stats.damage_mitigated,stats.heal_prevented,stats.deaths,stats.creep_kills,items.item_id,items.sold_time_s")
 
 # key: (label, higher is better)
 FEATS = {
@@ -38,6 +38,66 @@ FEATS = {
 
 
 GENERIC = ("obj", "kp", "deaths")
+
+
+BUILDS = ("gun", "spirit", "tank", "hybrid")
+
+
+def read_items(site):
+    """item id -> slot (weapon, vitality, spirit), from the site's items.js."""
+    text = open(os.path.join(site, "items.js"), encoding="utf-8").read()
+    items = json.JSONDecoder().raw_decode(text[text.index("{", text.index("window.ITEMS")):])[0]
+    return {int(k): (v[1], v[3]) for k, v in items.items()}
+
+
+def build_type(p, slots):
+    """Gun, spirit or tank from where the souls in the final items went; hybrid if no slot clearly leads."""
+    spend = {"weapon": 0, "vitality": 0, "spirit": 0}
+    for iid, sold in zip(p.get("items_item_id") or [], p.get("items_sold_time_s") or []):
+        it = slots.get(iid)
+        if it and not sold and it[0] in spend:
+            spend[it[0]] += it[1]
+    total = sum(spend.values())
+    if total < 6000:
+        return None
+    w, v, sp = (spend[k] / total for k in ("weapon", "vitality", "spirit"))
+    if w >= 0.45 and w >= sp + 0.15:
+        return "gun"
+    if sp >= 0.45 and sp >= w + 0.15:
+        return "spirit"
+    if v >= 0.45:
+        return "tank"
+    return "hybrid"
+
+
+def stat_gaps(rs, need=200):
+    """Win % of the best and worst third of players on each stat, and [median of winners, median of everyone]."""
+    g, tg = {}, {}
+    for k, (label, up) in FEATS.items():
+        vals = sorted(((r[k], r["win"]) for r in rs if r.get(k) is not None), key=lambda x: x[0])  # ties keep match order
+        if len(vals) < need or vals[0][0] == vals[-1][0] and vals[0][0] == 0:
+            continue
+        nz = sum(1 for v, _ in vals if v > 0) / len(vals)
+        if nz < 0.4:  # most players never do this on this hero (e.g. healing on a carry)
+            continue
+        n = len(vals) // 3
+        lo, hi = vals[:n], vals[-n:]
+        wlo, whi = sum(w for _, w in lo) / n, sum(w for _, w in hi) / n
+        if not up:
+            wlo, whi = whi, wlo
+        winners = [v for v, w in vals if w] or [v for v, _ in vals]
+        nd = 4 if k in ("acc", "hs") else 1
+        g[k] = (round(100 * whi, 1), round(100 * wlo, 1))
+        tg[k] = [round(median(winners), nd), round(median(v for v, _ in vals), nd)]
+    return g, tg
+
+
+def pick_keys(gap, typical):
+    """Kills, objectives and deaths go up for whoever is winning on every hero, so they're left out.
+    The rest are ranked by how big the gap is here and how much bigger than on a typical hero."""
+    scored = [((hi - lo) + 1.5 * ((hi - lo) - typical.get(k, 0)), k) for k, (hi, lo) in gap.items() if k not in GENERIC and hi - lo >= 8]
+    scored.sort(reverse=True)
+    return [k for _, k in scored[:4]]
 
 
 def get(url):
@@ -93,6 +153,7 @@ def main():
     site = sys.argv[1]
     want = int(sys.argv[2]) if len(sys.argv) > 2 else 6000
     since = int(time.time()) - 10 * 86400
+    slots = read_items(site)
     rows, max_id = {}, None
     got = 0
     while got < want:
@@ -109,52 +170,34 @@ def main():
             for p in mt.get("players", []):
                 f = features(p, dur)
                 f["win"] = p.get("team") == win
+                f["build"] = build_type(p, slots)
                 rows.setdefault(p["hero_id"], []).append(f)
         got += len(page)
         max_id = min(m["match_id"] for m in page)
         print(got, "matches")
 
-    # Win rate gap between the top and bottom third of each stat, per hero.
     gaps, out = {}, {}
     for hid, rs in rows.items():
         if len(rs) < 250:
             continue
-        g, tg = {}, {}
-        for k, (label, up) in FEATS.items():
-            vals = sorted(((r[k], r["win"]) for r in rs if r.get(k) is not None), key=lambda x: x[0])  # ties keep match order
-            if len(vals) < 200 or vals[0][0] == vals[-1][0] and vals[0][0] == 0:
-                continue
-            n = len(vals) // 3
-            lo, hi = vals[:n], vals[-n:]
-            wlo, whi = sum(w for _, w in lo) / n, sum(w for _, w in hi) / n
-            if not up:
-                wlo, whi = whi, wlo
-            nz = sum(1 for v, _ in vals if v > 0) / len(vals)
-            if nz < 0.4:  # most players never do this on this hero (e.g. healing on a carry)
-                continue
-            winners = [v for v, w in vals if w]
-            g[k] = (round(100 * whi, 1), round(100 * wlo, 1))
-            tg[k] = [round(median(winners), 4 if k in ("acc", "hs") else 1), round(median(v for v, _ in vals), 4 if k in ("acc", "hs") else 1)]
+        g, tg = stat_gaps(rs)
         gaps[hid] = g
-        out[hid] = {"n": len(rs), "gap": g, "target": tg}
+        out[hid] = {"n": len(rs), "wr": round(100 * sum(r["win"] for r in rs) / len(rs), 1), "gap": g, "target": tg, "builds": {}}
+        for b in BUILDS:
+            br = [r for r in rs if r["build"] == b]
+            if len(br) >= 150 and len(br) >= 0.08 * len(rs):
+                bg, bt = stat_gaps(br, 120)
+                out[hid]["builds"][b] = {"n": len(br), "share": round(100 * len(br) / len(rs), 1), "wr": round(100 * sum(r["win"] for r in br) / len(br), 1), "gap": bg, "target": bt}
 
     # How much a stat usually matters, across heroes, so each hero's list shows what's special about it.
     typical = {k: median([gaps[h][k][0] - gaps[h][k][1] for h in gaps if k in gaps[h]]) for k in FEATS if any(k in gaps[h] for h in gaps)}
-    # Kills, objectives and deaths go up for whoever is winning on every hero, so they don't say much about a hero.
-    # The list is the stats with a real gap on this hero that matter more here than on a typical hero.
-    for hid, o in out.items():
-        scored = []
-        for k, (hi, lo) in o["gap"].items():
-            if k in GENERIC:
-                continue
-            gap = hi - lo
-            if gap >= 8:
-                scored.append((gap + 1.5 * (gap - typical[k]), k))
-        scored.sort(reverse=True)
-        o["keys"] = [k for _, k in scored[:4]]
+    for o in out.values():
+        o["keys"] = pick_keys(o["gap"], typical)
+        for b in o["builds"].values():
+            b["keys"] = pick_keys(b["gap"], typical)
 
     data = {"taken": time.strftime("%Y-%m-%d", time.gmtime()), "days": 10, "matches": got,
-            "labels": {k: v[0] for k, v in FEATS.items()}, "lower_better": [k for k, v in FEATS.items() if not v[1]], "heroes": out}
+            "labels": {k: v[0] for k, v in FEATS.items()}, "build_names": {"gun": "Gun", "spirit": "Spirit", "tank": "Tank", "hybrid": "Mixed"}, "lower_better": [k for k, v in FEATS.items() if not v[1]], "heroes": out}
     with open(os.path.join(site, "herokeys.js"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("// What wins games on each hero, made by tools/make_herokeys.py. gap = win % of the best third and the worst third of players on that stat;\n")
         fh.write("// target = [median of winners, median of everyone]. keys = the stats that decide games most on this hero.\n")

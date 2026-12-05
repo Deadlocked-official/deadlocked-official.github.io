@@ -232,20 +232,39 @@
     if (k === "deaths10" || k === "kp" || k === "deaths" || k === "lh") return v.toFixed(1);
     return fmt(v);
   }
+  // Gun, spirit or tank, from where the souls in the final items went (same rule as tools/make_herokeys.py).
+  function buildType(p) {
+    var spend = { weapon: 0, vitality: 0, spirit: 0 }, total = 0;
+    (p.items || []).forEach(function (it) { var x = D.item(it.item_id); if (x && !it.sold_time_s && spend[x.slot] != null) { spend[x.slot] += x.cost; total += x.cost; } });
+    if (total < 6000) return null;
+    var w = spend.weapon / total, v = spend.vitality / total, sp = spend.spirit / total;
+    return w >= 0.45 && w >= sp + 0.15 ? "gun" : sp >= 0.45 && sp >= w + 0.15 ? "spirit" : v >= 0.45 ? "tank" : "hybrid";
+  }
+  function buildPick(hero) { try { return localStorage.getItem("deadlocked-build:" + hero) || "auto"; } catch (e) { return "auto"; } }
   function heroKeysHtml(p, tips) {
-    var HK = window.HEROKEYS, h = HK && HK.heroes[p.hero_id];
-    if (!h || !h.keys || !h.keys.length) return "";
-    var name = esc(hname(p)), low = HK.lower_better || [], rows = "", misses = 0;
+    var HK = window.HEROKEYS, hero = HK && HK.heroes[p.hero_id];
+    if (!hero) return "";
+    var BN = HK.build_names || {}, found = buildType(p), pick = buildPick(p.hero_id), want = pick === "auto" ? found : pick;
+    var h = want && want !== "all" && hero.builds && hero.builds[want] ? hero.builds[want] : hero, using = h === hero ? null : want;
+    if (!h.keys || !h.keys.length) { h = hero; using = null; }
+    if (!h.keys || !h.keys.length) return "";
+    var name = esc(hname(p)), who = (using ? esc(BN[using]) + " " : "") + name, low = HK.lower_better || [], rows = "", misses = 0;
+    var bl = Object.keys(hero.builds || {});
+    var picker = '<div class="controls"><label>Your build <select id="hk-build"><option value="auto"' + (pick === "auto" ? " selected" : "") + ">Detect from this match" + (found ? " (" + esc(BN[found]) + ")" : "") + "</option>" +
+      bl.map(function (b) { var x = hero.builds[b]; return '<option value="' + b + '"' + (pick === b ? " selected" : "") + ">" + esc(BN[b]) + " build: " + x.share.toFixed(0) + "% of " + name + " players, " + x.wr.toFixed(0) + "% win</option>"; }).join("") +
+      '<option value="all"' + (pick === "all" ? " selected" : "") + ">All builds together</option></select></label></div>";
+    var split = bl.length > 1 ? '<p class="note">' + bl.map(function (b) { return esc(BN[b]) + " " + name + " wins " + hero.builds[b].wr.toFixed(0) + "%"; }).join(" · ") + ".</p>" : "";
+    var why = !using && want && want !== "all" ? '<p class="note">Not enough ' + esc(BN[want] || want) + " " + name + " games to split them out, so this uses every " + name + " game.</p>" : "";
     h.keys.forEach(function (k, i) {
       var v = keyValue(k, p), t = h.target[k], g = h.gap[k];
       if (v == null || !t || !g) return;
       var down = low.indexOf(k) >= 0, better = function (a, b) { return down ? a <= b : a >= b; };
       var verdict = better(v, t[0]) ? ["g", "Like a winner"] : better(v, t[1]) ? ["m", "Close: above most, below winners"] : ["b", "Below most players"];
-      if (verdict[0] === "b" && ++misses <= 2) { tips.push([92 - 4 * i, "<b>" + esc(HK.labels[k]) + "</b> decides a lot of " + name + " games, and yours was " + keyFmt(k, v) + " against " + keyFmt(k, t[0]) + " for winning " + name + " players. " + (KEYTIPS[k] || "")]); }
-      rows += '<li class="hk-' + verdict[0] + '"><div class="hk-top"><b>' + esc(HK.labels[k]) + '</b><span class="hk-v">' + keyFmt(k, v) + "<small>you</small></span><span class=\"hk-v\">" + keyFmt(k, t[0]) + "<small>winners</small></span><span class=\"hk-v\">" + keyFmt(k, t[1]) + '<small>everyone</small></span><em>' + verdict[1] + '</em></div><p>' + name + " players in the " + (down ? "lowest" : "highest") + " third for this win <b>" + g[0].toFixed(0) + "%</b> of games; the " + (down ? "highest" : "lowest") + " third win " + g[1].toFixed(0) + "%. " + (verdict[0] === "g" ? "" : KEYTIPS[k] || "") + "</p></li>";
+      if (verdict[0] === "b" && ++misses <= 2) { tips.push([92 - 4 * i, "<b>" + esc(HK.labels[k]) + "</b> decides a lot of " + who + " games, and yours was " + keyFmt(k, v) + " against " + keyFmt(k, t[0]) + " for winning " + who + " players. " + (KEYTIPS[k] || "")]); }
+      rows += '<li class="hk-' + verdict[0] + '"><div class="hk-top"><b>' + esc(HK.labels[k]) + '</b><span class="hk-v">' + keyFmt(k, v) + "<small>you</small></span><span class=\"hk-v\">" + keyFmt(k, t[0]) + "<small>winners</small></span><span class=\"hk-v\">" + keyFmt(k, t[1]) + '<small>everyone</small></span><em>' + verdict[1] + '</em></div><p>' + who + " players in the " + (down ? "lowest" : "highest") + " third for this win <b>" + g[0].toFixed(0) + "%</b> of games; the " + (down ? "highest" : "lowest") + " third win " + g[1].toFixed(0) + "%. " + (verdict[0] === "g" ? "" : KEYTIPS[k] || "") + "</p></li>";
     });
     if (!rows) return "";
-    return '<section class="m-sec"><h3 class="sub-h">What wins games on ' + name + '</h3><p class="note">' + (misses ? "You were below most players on " + misses + " of these." : "You were at least as good as most " + name + " players on all of these.") + '</p><ol class="hk-list">' + rows + '</ol><p class="fine">From ' + HK.matches.toLocaleString("en-US") + " normal matches over the last " + HK.days + " days, all ranks. These are the stats where " + name + " games are won or lost more than on a typical hero. Winners do more of everything, so kills, deaths and objectives are left out here. Updated every day.</p></section>";
+    return '<section class="m-sec" id="hk-sec"><h3 class="sub-h">What wins games on ' + who + "</h3>" + picker + split + why + '<p class="note">' + (misses ? "You were below most players on " + misses + " of these." : "You were at least as good as most " + who + " players on all of these.") + '</p><ol class="hk-list">' + rows + '</ol><p class="fine">From ' + HK.matches.toLocaleString("en-US") + " normal matches over the last " + HK.days + " days, all ranks" + (using ? ", only " + h.n.toLocaleString("en-US") + " games where " + name + " had a " + esc(BN[using].toLowerCase()) + " build" : "") + ". A build counts as gun, spirit or tank when at least 45% of the souls in the final items went to that kind of item, and mixed otherwise. These are the stats where " + who + " games are won or lost more than on a typical hero. Winners do more of everything, so kills, deaths and objectives are left out here. Updated every day.</p></section>";
   }
 
   function soulsHtml(p, tips) {
@@ -394,6 +413,8 @@
       overallNow = overall;
       document.getElementById("m-body").innerHTML = '<div class="m-two"><section><h3 class="sub-h">What to work on</h3>' + (tips.length ? '<ol class="g-tips">' + tips.slice(0, 6).map(function (t) { return "<li>" + t[1] + "</li>"; }).join("") + "</ol>" : '<p class="note">Nothing stands out as a big problem.</p>') + '</section><section><h3 class="sub-h">What went well</h3>' + (good.length ? '<ul class="pc pros">' + good.map(function (g) { return "<li>" + g[1].charAt(0).toUpperCase() + g[1].slice(1) + ": better than " + sc[g[0]].toFixed(0) + "%</li>"; }).join("") + "</ul>" : '<p class="note">No single stat was in the top 30% this time.</p>') + (overall != null ? '<p class="note">Across ' + used.length + " stats, you did better than <b>" + overall.toFixed(0) + "%</b> on average.</p>" : "") + "</section></div>" + keysSec +
         (bench ? '<section class="m-sec"><h3 class="sub-h">Compared with ' + esc(hname(p)) + " players, " + esc(groupName()) + '</h3><div class="m-bench">' + bench + '</div><p class="fine">Matches from the last 14 days. Deaths count the other way. Totals like last hits and kills aren\'t adjusted for match length, so a short match looks lower.</p></section>' : brawl ? "" : '<p class="note">The comparison data couldn\'t be reached. The rest of the review still works.</p>') + parts;
+      var hb = document.getElementById("hk-build");
+      if (hb) hb.addEventListener("change", function () { try { localStorage.setItem("deadlocked-build:" + p.hero_id, hb.value); } catch (e) { /* storage blocked */ } var y = window.scrollY; showReview(p); setTimeout(function () { window.scrollTo(0, y); }, 50); });
       var ov = document.getElementById("m-overlay");
       if (ov) ov.addEventListener("change", function () { overlay = ov.value; var sec = ov.closest(".m-sec"), box = document.createElement("div"); box.innerHTML = soulChart(p, cv); sec.replaceWith(box.firstChild); bindOverlay(p, cv); });
     });
